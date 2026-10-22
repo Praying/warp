@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use ai::api_keys::{ApiKeyManager, CustomEndpointParams, CustomEndpointSchema};
+use ai::api_keys::{ApiKeyManager, CustomEndpointParams, CustomEndpointSchema, CustomModelParams};
 use ai_types::AIConversationId;
 use persistence::model::{AgentConversationData, ChargedUsageTotals, ConversationUsageMetadata};
 use warp_features::FeatureFlag;
@@ -770,11 +770,12 @@ fn update_cost_and_usage_resolves_custom_endpoint_alias_for_footer_usage() {
                     name: "Endpoint".to_string(),
                     url: "https://custom.example".to_string(),
                     api_key: "key".to_string(),
-                    models: vec![(
-                        "raw-model".to_string(),
-                        Some("Friendly alias".to_string()),
-                        Some("config-key".to_string()),
-                    )],
+                    models: vec![CustomModelParams {
+                        name: "raw-model".to_string(),
+                        alias: Some("Friendly alias".to_string()),
+                        config_key: Some("config-key".to_string()),
+                        ..Default::default()
+                    }],
                     schema: CustomEndpointSchema::default(),
                 },
                 ctx,
@@ -1030,11 +1031,12 @@ fn footer_model_token_usage_keeps_custom_endpoint_usage_distinct_from_same_label
                     name: "Endpoint".to_string(),
                     url: "https://custom.example".to_string(),
                     api_key: "key".to_string(),
-                    models: vec![(
-                        "raw-model".to_string(),
-                        Some("Resolved custom".to_string()),
-                        Some("config-key".to_string()),
-                    )],
+                    models: vec![CustomModelParams {
+                        name: "raw-model".to_string(),
+                        alias: Some("Resolved custom".to_string()),
+                        config_key: Some("config-key".to_string()),
+                        ..Default::default()
+                    }],
                     schema: CustomEndpointSchema::default(),
                 },
                 ctx,
