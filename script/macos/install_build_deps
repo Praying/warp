@@ -4,7 +4,11 @@
 
 set -e
 
-xcodebuild -downloadComponent MetalToolchain
+if ! xcrun -sdk macosx metal --version >/dev/null 2>&1; then
+    xcodebuild -downloadComponent MetalToolchain
+fi
+
+xcrun -sdk macosx metal --version
 
 # Install protoc for generating Rust bindings of protobuf APIs without refreshing
 # Homebrew's index (runner images ship with a recent cached index, and skipping
