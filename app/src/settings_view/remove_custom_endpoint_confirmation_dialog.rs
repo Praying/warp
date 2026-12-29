@@ -9,6 +9,7 @@ use warpui::{
     AppContext, Element, Entity, SingletonEntity, TypedActionView, View, ViewContext, ViewHandle,
 };
 
+use crate::i18n::tr;
 use crate::ui_components::dialog::{Dialog, dialog_styles};
 use crate::view_components::action_button::{ActionButton, DangerPrimaryTheme, NakedTheme};
 
@@ -99,7 +100,7 @@ impl View for RemoveCustomEndpointConfirmationDialog {
         let appearance = Appearance::as_ref(app);
         let theme = appearance.theme();
 
-        let description = "Are you sure you want to remove this endpoint? You won't be able to use its models in your agent sessions moving forward.".to_string();
+        let description = tr("Are you sure you want to remove this endpoint? You won't be able to use its models in your agent sessions moving forward.").into_owned();
 
         let endpoint_title = Text::new_inline(
             self.endpoint_name.clone(),
@@ -130,7 +131,7 @@ impl View for RemoveCustomEndpointConfirmationDialog {
         .finish();
 
         let dialog = Dialog::new(
-            "Remove endpoint?".to_string(),
+            tr("Remove endpoint?").into_owned(),
             Some(description),
             dialog_styles(appearance),
         )

@@ -74,6 +74,7 @@ use crate::auth::auth_manager::{AuthManager, LoginGatedFeature};
 use crate::auth::auth_view_modal::AuthViewVariant;
 use crate::cloud_object::model::persistence::{CloudModel, CloudModelEvent};
 use crate::editor::{EditorView, Event as EditorEvent, SingleLineEditorOptions, TextOptions};
+use crate::i18n::tr;
 use crate::server::telemetry::AutonomySettingToggleSource;
 use crate::settings::{
     AISettings, AISettingsChangedEvent, AgentModeCodingPermissionsType,
@@ -1411,7 +1412,9 @@ impl AgentProfilesPageView {
 
             let items: Vec<DropdownItem<AgentProfilesPageAction>> = mcps_in_dropdown
                 .iter()
-                .map(|(uuid, server_name)| DropdownItem::new(server_name, action_fn(*uuid)))
+                .map(|(uuid, server_name)| {
+                    DropdownItem::new_verbatim(server_name, action_fn(*uuid))
+                })
                 .collect();
 
             menu.set_items(items, ctx);
@@ -1993,7 +1996,7 @@ impl UsageWidget {
         row.add_child(
             appearance
                 .ui_builder()
-                .paragraph(request_count_label)
+                .paragraph(tr(&request_count_label).into_owned())
                 .with_style(UiComponentStyles {
                     font_color: {
                         if used >= limit {
@@ -2109,7 +2112,7 @@ impl SettingsWidget for UsageWidget {
     type View = AgentProfilesPageView;
 
     fn search_terms(&self) -> &str {
-        "a.i. ai usage limit plan"
+        "a.i. ai usage limit plan 用量 额度 上限 套餐"
     }
 
     fn render(
@@ -2120,7 +2123,7 @@ impl SettingsWidget for UsageWidget {
     ) -> Box<dyn Element> {
         let ai_request_usage_model = AIRequestUsageModel::as_ref(app);
         let next_refresh_time = ai_request_usage_model.next_refresh_time();
-        let formatted_next_refresh_time = next_refresh_time.format("%b %d").to_string();
+        let reset_label = next_refresh_time.format(&tr("Resets %b %d")).to_string();
         let workspaces = UserWorkspaces::as_ref(app);
         let workspace_is_delinquent_due_to_payment_issue = workspaces
             .team_for_view_handle(&self.view_handle, app)
@@ -2143,7 +2146,7 @@ impl SettingsWidget for UsageWidget {
                 .with_child(
                     appearance
                         .ui_builder()
-                        .paragraph(format!("Resets {formatted_next_refresh_time}"))
+                        .paragraph(reset_label)
                         .with_style(UiComponentStyles {
                             font_color: Some(internal_colors::text_sub(
                                 appearance.theme(),
@@ -2170,13 +2173,14 @@ impl SettingsWidget for UsageWidget {
         } else {
             ("Credits", "credits")
         };
-        let request_limit_description = format!(
-            "This is the {} limit of AI {unit} for your account.",
-            ai_request_usage_model.refresh_duration_to_string()
-        );
+        let period = ai_request_usage_model.refresh_duration_to_string();
+        let request_limit_description =
+            tr("This is the {period} limit of AI {unit} for your account.")
+                .replace("{period}", &tr(&period))
+                .replace("{unit}", &tr(unit));
 
         let request_usage_row = self.render_ai_usage_limit_row(
-            header,
+            tr(header),
             request_limit_description,
             ai_request_usage_model.requests_used(),
             ai_request_usage_model.request_limit(),
@@ -2187,39 +2191,41 @@ impl SettingsWidget for UsageWidget {
         );
 
         let auth_state = AuthStateProvider::as_ref(app).get();
-        let upgrade_cta_text_fragments = if let Some(team) =
-            workspaces.team_for_view_handle(&self.view_handle, app)
-        {
-            let current_user_email = auth_state.user_email().unwrap_or_default();
-            let has_admin_permissions = team.has_admin_permissions(&current_user_email);
-            if team.billing_metadata.can_upgrade_to_higher_tier_plan() {
-                let upgrade_url = UserWorkspaces::upgrade_link_for_team(team.uid);
-                if has_admin_permissions {
-                    vec![
-                        FormattedTextFragment::hyperlink("Upgrade", upgrade_url),
-                        FormattedTextFragment::plain_text(" to get more AI usage."),
-                    ]
+        let upgrade_cta_text_fragments =
+            if let Some(team) = workspaces.team_for_view_handle(&self.view_handle, app) {
+                let current_user_email = auth_state.user_email().unwrap_or_default();
+                let has_admin_permissions = team.has_admin_permissions(&current_user_email);
+                if team.billing_metadata.can_upgrade_to_higher_tier_plan() {
+                    let upgrade_url = UserWorkspaces::upgrade_link_for_team(team.uid);
+                    if has_admin_permissions {
+                        vec![
+                            FormattedTextFragment::hyperlink(tr("Upgrade"), upgrade_url),
+                            FormattedTextFragment::plain_text(tr(" to get more AI usage.")),
+                        ]
+                    } else {
+                        // The /upgrade page says to contact their administrator.
+                        vec![
+                            FormattedTextFragment::hyperlink(tr("Compare plans"), upgrade_url),
+                            FormattedTextFragment::plain_text(tr(" for more AI usage.")),
+                        ]
+                    }
                 } else {
-                    // The /upgrade page says to contact their administrator.
                     vec![
-                        FormattedTextFragment::hyperlink("Compare plans", upgrade_url),
-                        FormattedTextFragment::plain_text(" for more AI usage."),
+                        FormattedTextFragment::hyperlink(
+                            tr("Contact support"),
+                            "mailto:support@warp.dev",
+                        ),
+                        FormattedTextFragment::plain_text(tr(" for more AI usage.")),
                     ]
                 }
             } else {
+                let user_id = auth_state.user_id().unwrap_or_default();
+                let upgrade_url = UserWorkspaces::upgrade_link(user_id);
                 vec![
-                    FormattedTextFragment::hyperlink("Contact support", "mailto:support@warp.dev"),
-                    FormattedTextFragment::plain_text(" for more AI usage."),
+                    FormattedTextFragment::hyperlink(tr("Upgrade"), upgrade_url),
+                    FormattedTextFragment::plain_text(tr(" to get more AI usage.")),
                 ]
-            }
-        } else {
-            let user_id = auth_state.user_id().unwrap_or_default();
-            let upgrade_url = UserWorkspaces::upgrade_link(user_id);
-            vec![
-                FormattedTextFragment::hyperlink("Upgrade", upgrade_url),
-                FormattedTextFragment::plain_text(" to get more AI usage."),
-            ]
-        };
+            };
 
         let mut upgrade_cta = FormattedTextElement::new(
             FormattedText::new([FormattedTextLine::Line(upgrade_cta_text_fragments)]),
@@ -2269,9 +2275,11 @@ impl SettingsWidget for AgentsWidget {
 
     fn search_terms(&self) -> &str {
         if should_show_mcp_servers() {
-            "ai a.i. agent autonomy profiles allowlist denylist autoexecute permissions models llms planning mcp server"
+            "ai a.i. agent autonomy profiles allowlist denylist autoexecute permissions models llms planning mcp server \
+             智能体 配置档案 允许列表 拒绝列表 自动执行 权限 模型 规划 读取文件 执行命令 服务器"
         } else {
-            "ai a.i. agent autonomy profiles allowlist denylist autoexecute permissions models llms planning"
+            "ai a.i. agent autonomy profiles allowlist denylist autoexecute permissions models llms planning \
+             智能体 配置档案 允许列表 拒绝列表 自动执行 权限 模型 规划 读取文件 执行命令"
         }
     }
 
@@ -2756,7 +2764,7 @@ impl AgentsWidget {
         .with_margin_right(4.)
         .finish();
         let text = Text::new(
-            permission_description,
+            tr(permission_description),
             appearance.ui_font_family(),
             appearance.ui_font_size(),
         )
@@ -2940,7 +2948,7 @@ impl AgentsWidget {
                             .finish(),
                         appearance
                             .ui_builder()
-                            .span("Show model picker in prompt".to_string())
+                            .span(tr("Show model picker in prompt"))
                             .with_style(UiComponentStyles {
                                 font_color: Some(
                                     theme.sub_text_color(theme.surface_2()).into_solid(),
@@ -2992,11 +3000,11 @@ impl AgentsWidget {
         );
 
         let codebase_context_description = vec![
-            FormattedTextFragment::plain_text(
+            FormattedTextFragment::plain_text(tr(
                 "Allow the Warp Agent to generate an outline of your codebase that can be used for context. No code is ever stored on our servers. ",
-            ),
+            )),
             FormattedTextFragment::hyperlink(
-                "Learn more",
+                tr("Learn more"),
                 "https://docs.warp.dev/agents/capabilities/codebase-context",
             ),
         ];
@@ -3065,16 +3073,16 @@ impl AgentsWidget {
 
         let subtext = {
             let subtext_fragments = vec![
-                FormattedTextFragment::plain_text(
+                FormattedTextFragment::plain_text(tr(
                     "You haven't added any MCP servers yet. Once you do, you'll be able to control how much autonomy the Warp Agent has when interacting with them. ",
-                ),
+                )),
                 FormattedTextFragment::hyperlink_action(
-                    "Add a server",
+                    tr("Add a server"),
                     AgentProfilesPageAction::OpenMCPServerCollection,
                 ),
-                FormattedTextFragment::plain_text(" or "),
+                FormattedTextFragment::plain_text(tr(" or ")),
                 FormattedTextFragment::hyperlink(
-                    "learn more about MCPs.",
+                    tr("learn more about MCPs."),
                     "https://docs.warp.dev/agents/capabilities/mcp",
                 ),
             ];

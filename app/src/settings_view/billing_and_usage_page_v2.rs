@@ -55,6 +55,7 @@ use crate::ai::request_usage_model::{
 };
 use crate::auth::AuthManager;
 use crate::auth::auth_view_modal::AuthViewVariant;
+use crate::i18n::tr;
 use crate::modal::{Modal, ModalEvent, ModalViewState};
 use crate::pricing::PricingInfoModel;
 use crate::pricing::addon_pack::{PackAmount, addon_credits_description};
@@ -290,7 +291,7 @@ impl GrantBucket {
             .all(|e| e.date_naive() == first.date_naive())
         {
             let local = first.with_timezone(&Local);
-            format!("Expires {}", local.format("%b %d, %Y"))
+            local.format(&tr("Expires %b %d, %Y")).to_string()
         } else {
             String::new()
         }
@@ -567,7 +568,7 @@ impl BillingAndUsagePageV2View {
 
     fn show_toast(&self, message: &str, flavor: ToastFlavor, ctx: &mut ViewContext<Self>) {
         ctx.emit(BillingAndUsagePageEvent::ShowToast {
-            message: message.to_string(),
+            message: tr(message).into_owned(),
             flavor,
         });
     }
@@ -710,7 +711,7 @@ impl BillingAndUsagePageV2View {
             .with_main_axis_size(MainAxisSize::Max);
 
         plan_header.add_child(
-            Text::new_inline("Plan", appearance.ui_font_family(), HEADER_FONT_SIZE)
+            Text::new_inline(tr("Plan"), appearance.ui_font_family(), HEADER_FONT_SIZE)
                 .with_style(Properties::default().weight(Weight::Bold))
                 .with_color(appearance.theme().active_ui_text_color().into())
                 .finish(),
@@ -760,7 +761,7 @@ impl BillingAndUsagePageV2View {
                             .with_text_and_icon_label(
                                 TextAndIcon::new(
                                     TextAndIconAlignment::IconFirst,
-                                    "Manage billing",
+                                    tr("Manage billing"),
                                     Icon::CoinsStacked.to_warpui_icon(fg_color),
                                     MainAxisSize::Min,
                                     MainAxisAlignment::Center,
@@ -808,7 +809,7 @@ impl BillingAndUsagePageV2View {
                             .with_text_and_icon_label(
                                 TextAndIcon::new(
                                     TextAndIconAlignment::IconFirst,
-                                    "Open admin panel",
+                                    tr("Open admin panel"),
                                     Icon::Users.to_warpui_icon(fg_color),
                                     MainAxisSize::Min,
                                     MainAxisAlignment::Center,
@@ -851,7 +852,7 @@ impl BillingAndUsagePageV2View {
                         .with_text_and_icon_label(
                             TextAndIcon::new(
                                 TextAndIconAlignment::IconFirst,
-                                "Compare plans",
+                                tr("Compare plans"),
                                 Icon::CoinsStacked
                                     .to_warpui_icon(appearance.theme().active_ui_text_color()),
                                 MainAxisSize::Min,
@@ -948,7 +949,7 @@ impl BillingAndUsagePageV2View {
         if has_base_credits {
             let reset_str = ai_model
                 .next_refresh_time_local()
-                .format("Resets %b %d at %-I:%M %p")
+                .format(&tr("Resets %b %d at %-I:%M %p"))
                 .to_string();
             let (base_remaining, base_limit) = base_allowance_balance(
                 unit,
@@ -1005,10 +1006,14 @@ impl BillingAndUsagePageV2View {
             Flex::column()
                 .with_child(
                     Container::new(
-                        Text::new_inline("Balance", appearance.ui_font_family(), HEADER_FONT_SIZE)
-                            .with_style(Properties::default().weight(Weight::Bold))
-                            .with_color(theme.active_ui_text_color().into())
-                            .finish(),
+                        Text::new_inline(
+                            tr("Balance"),
+                            appearance.ui_font_family(),
+                            HEADER_FONT_SIZE,
+                        )
+                        .with_style(Properties::default().weight(Weight::Bold))
+                        .with_color(theme.active_ui_text_color().into())
+                        .finish(),
                     )
                     .with_margin_bottom(12.)
                     .finish(),
@@ -1043,10 +1048,14 @@ impl BillingAndUsagePageV2View {
         let fg = theme.foreground().into_solid();
         let bg = theme.background().into_solid();
 
-        let title = Text::new_inline(AMBIENT_AGENT_TRIAL_TITLE, appearance.ui_font_family(), 14.)
-            .with_color(theme.active_ui_text_color().into())
-            .with_style(Properties::default().weight(Weight::Semibold))
-            .finish();
+        let title = Text::new_inline(
+            tr(AMBIENT_AGENT_TRIAL_TITLE),
+            appearance.ui_font_family(),
+            14.,
+        )
+        .with_color(theme.active_ui_text_color().into())
+        .with_style(Properties::default().weight(Weight::Semibold))
+        .finish();
 
         let workspaces = UserWorkspaces::as_ref(app);
         let usage_cents_remaining = match usage_display_unit(app) {
@@ -1054,12 +1063,12 @@ impl BillingAndUsagePageV2View {
             UsageDisplayUnit::Credits => None,
         };
         let credits_text = match usage_cents_remaining {
-            Some(cents) => format!("{} remaining", format_dollars(cents as f32)),
-            None if credits_remaining == 1 => "1 credit remaining".to_string(),
-            None => format!(
-                "{} credits remaining",
-                credits_remaining.separate_with_commas()
-            ),
+            Some(cents) => {
+                tr("{amount} remaining").replace("{amount}", &format_dollars(cents as f32))
+            }
+            None if credits_remaining == 1 => tr("1 credit remaining").into_owned(),
+            None => tr("{count} credits remaining")
+                .replace("{count}", &credits_remaining.separate_with_commas()),
         };
         let credits_label = Text::new_inline(credits_text, appearance.ui_font_family(), 12.)
             .with_color(internal_colors::text_sub(theme, theme.surface_1()))
@@ -1079,7 +1088,7 @@ impl BillingAndUsagePageV2View {
                     ButtonVariant::Secondary,
                     self.ambient_trial_mouse_states.new_agent_button.clone(),
                 )
-                .with_text_label("New agent".to_string())
+                .with_text_label(tr("New agent").into_owned())
                 .with_style(UiComponentStyles {
                     font_color: Some(bg),
                     background: Some(fg.into()),
@@ -1115,7 +1124,7 @@ impl BillingAndUsagePageV2View {
                     ButtonVariant::Secondary,
                     self.ambient_trial_mouse_states.buy_more_button.clone(),
                 )
-                .with_text_label("Buy more".to_string())
+                .with_text_label(tr("Buy more").into_owned())
                 .with_style(UiComponentStyles {
                     background: Some(bg.into()),
                     font_size: Some(14.),
@@ -1287,9 +1296,9 @@ impl BillingAndUsagePageV2View {
             ),
         };
         let description_text = if team_count > 1 {
-            format!("{description} {team_description}")
+            format!("{} {}", tr(&description), tr(team_description))
         } else {
-            description
+            tr(&description).into_owned()
         };
 
         let would_exceed = workspace
@@ -1454,8 +1463,8 @@ impl BillingAndUsagePageV2View {
             AddonCreditsRestriction::UpgradeToBuild { link_text, url } => {
                 FormattedTextElement::new(
                     FormattedText::new([FormattedTextLine::Line(vec![
-                        FormattedTextFragment::hyperlink(link_text, url),
-                        FormattedTextFragment::plain_text(upgrade_suffix),
+                        FormattedTextFragment::hyperlink(tr(link_text), url),
+                        FormattedTextFragment::plain_text(tr(upgrade_suffix)),
                     ])]),
                     appearance.ui_font_size(),
                     appearance.ui_font_family(),
@@ -1480,7 +1489,7 @@ impl BillingAndUsagePageV2View {
             }
             AddonCreditsRestriction::ContactAccountExecutive => appearance
                 .ui_builder()
-                .paragraph(contact_account_executive_text)
+                .paragraph(tr(contact_account_executive_text))
                 .with_style(UiComponentStyles {
                     font_color: Some(theme.sub_text_color(bg).into()),
                     ..Default::default()
@@ -1489,7 +1498,7 @@ impl BillingAndUsagePageV2View {
                 .finish(),
             AddonCreditsRestriction::ContactTeamAdmin => appearance
                 .ui_builder()
-                .paragraph(contact_team_admin_text)
+                .paragraph(tr(contact_team_admin_text))
                 .with_style(UiComponentStyles {
                     font_color: Some(theme.sub_text_color(bg).into()),
                     ..Default::default()
@@ -1498,7 +1507,7 @@ impl BillingAndUsagePageV2View {
                 .finish(),
         };
         let header = Text::new_inline(
-            buy_header(unit),
+            tr(buy_header(unit)),
             appearance.ui_font_family(),
             HEADER_FONT_SIZE,
         )
@@ -1530,7 +1539,7 @@ impl BillingAndUsagePageV2View {
         let theme = appearance.theme();
         let bg = theme.background();
         let auto_reload_header = Text::new_inline(
-            MANAGED_AUTO_RELOAD_HEADER,
+            tr(MANAGED_AUTO_RELOAD_HEADER),
             appearance.ui_font_family(),
             HEADER_FONT_SIZE,
         )
@@ -1539,7 +1548,7 @@ impl BillingAndUsagePageV2View {
         .finish();
         let auto_reload_description = appearance
             .ui_builder()
-            .paragraph(description_text)
+            .paragraph(tr(&description_text).into_owned())
             .with_style(UiComponentStyles {
                 font_color: Some(theme.sub_text_color(bg).into()),
                 ..Default::default()
@@ -1596,7 +1605,7 @@ impl BillingAndUsagePageV2View {
         let ui_builder = appearance.ui_builder();
         let unit = state.unit;
         let header = Text::new_inline(
-            buy_header(unit),
+            tr(buy_header(unit)),
             appearance.ui_font_family(),
             HEADER_FONT_SIZE,
         )
@@ -1647,7 +1656,7 @@ impl BillingAndUsagePageV2View {
             let spend_row = Flex::row()
                 .with_cross_axis_alignment(CrossAxisAlignment::Center)
                 .with_children([
-                    ui_builder.span("Monthly spend limit").build().finish(),
+                    ui_builder.span(tr("Monthly spend limit")).build().finish(),
                     Shrinkable::new(1., Align::new(info_icon).left().finish()).finish(),
                     icon_button(
                         appearance,
@@ -1711,7 +1720,7 @@ impl BillingAndUsagePageV2View {
         let cost_dollars = bonus_grants.cents_spent as f64 / 100.0;
         let theme = appearance.theme();
 
-        let label = Text::new_inline("Purchased this month", appearance.ui_font_family(), 12.)
+        let label = Text::new_inline(tr("Purchased this month"), appearance.ui_font_family(), 12.)
             .with_color(theme.active_ui_text_color().into())
             .finish();
 
@@ -1786,7 +1795,7 @@ impl BillingAndUsagePageV2View {
                 ButtonVariant::Accent,
                 self.buy_credits_mouse_states.buy_button.clone(),
             )
-            .with_text_label(purchase_button_label.to_string())
+            .with_text_label(tr(purchase_button_label).into_owned())
             .with_style(UiComponentStyles {
                 font_size: Some(14.),
                 font_weight: Some(Weight::Semibold),
@@ -1848,7 +1857,7 @@ impl BillingAndUsagePageV2View {
             );
 
             right_group.add_children([
-                Text::new_inline("Auto-reload", appearance.ui_font_family(), 14.)
+                Text::new_inline(tr("Auto-reload"), appearance.ui_font_family(), 14.)
                     .with_color(fg.into())
                     .with_style(Properties::default().weight(Weight::Semibold))
                     .finish(),
@@ -1915,7 +1924,7 @@ impl BillingAndUsagePageV2View {
         .with_height(16.)
         .with_width(16.)
         .finish();
-        let text = Text::new(msg, appearance.ui_font_family(), 12.)
+        let text = Text::new(tr(&msg).into_owned(), appearance.ui_font_family(), 12.)
             .with_color(theme.ui_error_color())
             .finish();
         Container::new(
@@ -2013,7 +2022,7 @@ impl BillingAndUsagePageV2View {
             .with_main_axis_alignment(MainAxisAlignment::Center)
             .with_child(
                 Container::new(
-                    Text::new_inline("Last 30 days", appearance.ui_font_family(), 14.)
+                    Text::new_inline(tr("Last 30 days"), appearance.ui_font_family(), 14.)
                         .with_color(internal_colors::text_sub(
                             appearance.theme(),
                             appearance.theme().surface_1(),
@@ -2122,7 +2131,7 @@ impl BillingAndUsagePageV2View {
                 )
                 .with_child(
                     Container::new(
-                        Text::new("No usage history", appearance.ui_font_family(), 14.)
+                        Text::new(tr("No usage history"), appearance.ui_font_family(), 14.)
                             .with_color(internal_colors::text_sub(
                                 appearance.theme(),
                                 appearance.theme().surface_1(),
@@ -2134,7 +2143,7 @@ impl BillingAndUsagePageV2View {
                 )
                 .with_child(
                     Text::new(
-                        "Kick off an agent task to view usage history here.",
+                        tr("Kick off an agent task to view usage history here."),
                         appearance.ui_font_family(),
                         14.,
                     )
@@ -2497,8 +2506,8 @@ pub(super) fn render_balance_card(
         .finish();
 
     let remaining_label_text = match total {
-        Some(limit) => format!("/ {} remaining", limit.format()),
-        None => "remaining".to_string(),
+        Some(limit) => tr("/ {limit} remaining").replace("{limit}", &limit.format()),
+        None => tr("remaining").into_owned(),
     };
     let remaining_label = Text::new_inline(remaining_label_text, appearance.ui_font_family(), 14.)
         .with_color(sub_color)
@@ -2524,7 +2533,7 @@ pub(super) fn render_balance_card(
     .with_height(8.)
     .finish();
 
-    let label_text = Text::new_inline(label.to_string(), appearance.ui_font_family(), 12.)
+    let label_text = Text::new_inline(tr(label).into_owned(), appearance.ui_font_family(), 12.)
         .with_color(sub_color)
         .with_style(Properties::default().weight(Weight::Semibold))
         .finish();

@@ -43,6 +43,7 @@ use super::settings_page::{
 };
 use super::{SettingsAction, SettingsSection, ToggleSettingActionPair, flags};
 use crate::auth::auth_manager::AuthManager;
+use crate::i18n::tr;
 use crate::modal::{Modal, ModalEvent, ModalViewState};
 use crate::server::telemetry::TelemetryEvent;
 use crate::settings::{AISettings, CustomSecretRegex, PrivacySettings};
@@ -151,7 +152,7 @@ impl PrivacyPageView {
         });
 
         let add_regex_modal_view = ctx.add_typed_action_view(|ctx| {
-            Modal::new(Some("Add regex pattern".to_string()), add_regex_body, ctx)
+            Modal::new(None, add_regex_body, ctx)
                 .with_modal_style(UiComponentStyles {
                     width: Some(600.),
                     height: Some(400.),
@@ -765,7 +766,7 @@ impl SecretRedactionWidget {
             .count();
 
         let personal_tab = self.render_tab(
-            "Personal".to_string(),
+            tr("Personal").into_owned(),
             personal_count,
             SecretRedactionTab::Personal,
             active_tab == SecretRedactionTab::Personal,
@@ -776,7 +777,7 @@ impl SecretRedactionWidget {
         let is_enterprise_tab_active = active_tab == SecretRedactionTab::Enterprise;
 
         let enterprise_tab = self.render_tab(
-            "Enterprise".to_string(),
+            tr("Enterprise").into_owned(),
             enterprise_count,
             SecretRedactionTab::Enterprise,
             is_enterprise_tab_active,
@@ -792,7 +793,7 @@ impl SecretRedactionWidget {
         if is_enterprise_tab_active {
             row.add_child(Shrinkable::new(1., Empty::new().finish()).finish());
             row.add_child(self.render_info(
-                "Enterprise secret redaction cannot be modified.".to_string(),
+                tr("Enterprise secret redaction cannot be modified.").into_owned(),
                 appearance,
             ));
         }
@@ -911,7 +912,9 @@ impl SecretRedactionWidget {
 
         if enterprise_regex_list.is_empty() {
             return ui_builder
-                .paragraph("No enterprise regexes have been configured by your organization.")
+                .paragraph(tr(
+                    "No enterprise regexes have been configured by your organization.",
+                ))
                 .with_style(UiComponentStyles {
                     font_color: Some(description_text_color),
                     ..Default::default()
@@ -1010,7 +1013,7 @@ impl SecretRedactionWidget {
                         .with_main_axis_alignment(MainAxisAlignment::SpaceBetween)
                         .with_cross_axis_alignment(CrossAxisAlignment::Center)
                         .with_child(
-                            self.render_section_title("Recommended".to_string(), appearance),
+                            self.render_section_title(tr("Recommended").into_owned(), appearance),
                         )
                         .with_child(
                             Container::new(
@@ -1020,7 +1023,8 @@ impl SecretRedactionWidget {
                                         self.add_all_button_mouse_state.clone(),
                                     )
                                     .with_text_and_icon_label(Self::add_button(
-                                        "Add all", appearance,
+                                        tr("Add all"),
+                                        appearance,
                                     ))
                                     .with_style(Self::add_button_style())
                                     .build()
@@ -1151,7 +1155,7 @@ impl SettingsWidget for SecretRedactionWidget {
     type View = PrivacyPageView;
 
     fn search_terms(&self) -> &str {
-        "secret redaction safe mode hide"
+        "secret redaction safe mode hide regex 自定义敏感信息脱敏 隐藏密钥 安全模式 正则表达式"
     }
 
     fn render(
@@ -1186,7 +1190,7 @@ impl SettingsWidget for SecretRedactionWidget {
                     Container::new({
                         if is_enterprise_enabled {
                             self.render_info(
-                                "Enabled by your organization.".to_string(),
+                                tr("Enabled by your organization.").into_owned(),
                                 appearance,
                             )
                         } else {
@@ -1213,7 +1217,7 @@ impl SettingsWidget for SecretRedactionWidget {
             .with_child(secret_redaction_title_row)
             .with_child(
                 ui_builder
-                    .paragraph((*SAFE_MODE_DESCRIPTION).to_owned())
+                    .paragraph(tr(&SAFE_MODE_DESCRIPTION))
                     .with_style(UiComponentStyles {
                         font_color: Some(description_text_color),
                         font_size: Some(FONT_SIZE + 1.), // One size up from current 12px to 13px
@@ -1252,22 +1256,20 @@ impl SettingsWidget for SecretRedactionWidget {
                 .with_child(
                     Container::new(
                         ui_builder
-                            .paragraph(
-                                "Choose how secrets are visually presented in the block list while keeping them searchable. This setting only affects what you see in the block list.",
-                            )
+                            .paragraph(tr(
+                                "Choose how secrets are visually presented in the block list while \
+                                 keeping them searchable. This setting only affects what you see \
+                                 in the block list.",
+                            ))
                             .with_style(UiComponentStyles {
                                 font_color: Some(description_text_color),
-                                margin: Some(
-                                    Coords::default()
-                                        .top(4.)
-                                        .bottom(0.),
-                                ),
+                                margin: Some(Coords::default().top(4.).bottom(0.)),
                                 ..Default::default()
                             })
                             .build()
-                            .finish()
+                            .finish(),
                     )
-                    .finish()
+                    .finish(),
                 )
                 .finish();
 
@@ -1302,11 +1304,11 @@ impl SettingsWidget for SecretRedactionWidget {
                             1.,
                             Flex::column()
                                 .with_child(self.render_section_title(
-                                    USER_SECRET_REGEX_TITLE.to_string(),
+                                    tr(USER_SECRET_REGEX_TITLE).into_owned(),
                                     appearance,
                                 ))
                                 .with_child(self.render_description(
-                                    USER_SECRET_REGEX_DESCRIPTION.to_owned(),
+                                    tr(USER_SECRET_REGEX_DESCRIPTION).into_owned(),
                                     appearance,
                                     if privacy_settings.user_secret_regex_list.iter().count() > 0 {
                                         10.
@@ -1324,7 +1326,7 @@ impl SettingsWidget for SecretRedactionWidget {
                                 ButtonVariant::Secondary,
                                 self.add_regex_button_mouse_state.clone(),
                             )
-                            .with_text_and_icon_label(Self::add_button("Add regex", appearance))
+                            .with_text_and_icon_label(Self::add_button(tr("Add regex"), appearance))
                             .with_style(Self::add_button_style())
                             .build()
                             .on_click(move |ctx, _, _| {
@@ -1400,8 +1402,11 @@ impl AppAnalyticsWidget {
             let mut stack = Stack::new().with_child(badge);
             if is_hovered {
                 let tooltip = ui_builder.tool_tip(
-                    "Your administrator has enabled zero data retention for your team. User generated content will never be collected."
-                        .to_string(),
+                    tr(
+                        "Your administrator has enabled zero data retention for your team. User \
+                         generated content will never be collected.",
+                    )
+                    .into_owned(),
                 );
                 stack.add_positioned_child(
                     tooltip.build().finish(),
@@ -1429,7 +1434,7 @@ impl SettingsWidget for AppAnalyticsWidget {
     type View = PrivacyPageView;
 
     fn search_terms(&self) -> &str {
-        "telemetry usage analytics data collection"
+        "telemetry usage analytics data collection 帮助改进 Warp 应用分析 遥测 数据收集"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -1511,7 +1516,7 @@ impl SettingsWidget for AppAnalyticsWidget {
         } else {
             switch
                 .with_tooltip(TooltipConfig {
-                    text: "This setting is managed by your organization.".to_string(),
+                    text: tr("This setting is managed by your organization.").into_owned(),
                     styles: ui_builder.default_tool_tip_styles(),
                 })
                 .disable()
@@ -1528,7 +1533,7 @@ impl SettingsWidget for AppAnalyticsWidget {
         ));
         column.add_child(
             ui_builder
-                .paragraph(description)
+                .paragraph(tr(description))
                 .with_style(UiComponentStyles {
                     font_color: Some(description_text_color),
                     margin: Some(
@@ -1546,7 +1551,7 @@ impl SettingsWidget for AppAnalyticsWidget {
             Align::new(
                 ui_builder
                     .link(
-                        "Read more about Warp's use of data".into(),
+                        tr("Read more about Warp's use of data").into_owned(),
                         Some(TELEMETRY_DOCS_URL.into()),
                         None,
                         self.docs_link_mouse_state.clone(),
@@ -1573,7 +1578,7 @@ impl SettingsWidget for CrashReportsWidget {
     type View = PrivacyPageView;
 
     fn search_terms(&self) -> &str {
-        "telemetry crash reports stability data collection"
+        "telemetry crash reports stability data collection 发送崩溃报告 稳定性 数据收集"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -1614,10 +1619,9 @@ impl SettingsWidget for CrashReportsWidget {
             ))
             .with_child(
                 ui_builder
-                    .paragraph(
-                        "Crash reports assist with debugging and stability improvements."
-                            .to_owned(),
-                    )
+                    .paragraph(tr(
+                        "Crash reports assist with debugging and stability improvements.",
+                    ))
                     .with_style(UiComponentStyles {
                         font_color: Some(
                             appearance
@@ -1648,7 +1652,7 @@ impl SettingsWidget for CloudConversationStorageWidget {
     type View = PrivacyPageView;
 
     fn search_terms(&self) -> &str {
-        "sync cloud conversation store storage ai agent"
+        "sync cloud conversation store storage ai agent 云端存储 智能体会话 同步 分享"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -1700,7 +1704,7 @@ impl SettingsWidget for CloudConversationStorageWidget {
         } else {
             switch
                 .with_tooltip(TooltipConfig {
-                    text: "This setting is managed by your organization.".to_string(),
+                    text: tr("This setting is managed by your organization.").into_owned(),
                     styles: ui_builder.default_tool_tip_styles(),
                 })
                 .disable()
@@ -1720,18 +1724,15 @@ impl SettingsWidget for CloudConversationStorageWidget {
             ))
             .with_child(
                 ui_builder
-                    .paragraph(
-                        if is_checked {
-                            "Agent conversations can be shared with others and are retained \
-                            when you log in on different devices. This data is only stored \
-                            for product functionality, and Warp will not use it for analytics."
-                        } else {
-                            "Agent conversations are only stored locally on your machine, are \
-                            lost upon logout, and cannot be shared. Note: conversation data \
-                            for ambient agents are still stored in the cloud."
-                        }
-                        .to_owned(),
-                    )
+                    .paragraph(tr(if is_checked {
+                        "Agent conversations can be shared with others and are retained \
+                         when you log in on different devices. This data is only stored \
+                         for product functionality, and Warp will not use it for analytics."
+                    } else {
+                        "Agent conversations are only stored locally on your machine, are \
+                         lost upon logout, and cannot be shared. Note: conversation data \
+                         for ambient agents are still stored in the cloud."
+                    }))
                     .with_style(UiComponentStyles {
                         font_color: Some(
                             appearance
@@ -1762,7 +1763,7 @@ impl SettingsWidget for NetworkLogWidget {
     type View = PrivacyPageView;
 
     fn search_terms(&self) -> &str {
-        "network log audit console data collection"
+        "network log audit console data collection 网络日志控制台 审计 数据收集"
     }
 
     fn render(
@@ -1785,12 +1786,11 @@ impl SettingsWidget for NetworkLogWidget {
             ))
             .with_child(
                 ui_builder
-                    .paragraph(
+                    .paragraph(tr(
                         "We've built a native console that allows you to view all communications \
                         from Warp to external servers to ensure you feel comfortable that your \
-                        work is always kept safe."
-                            .to_owned(),
-                    )
+                        work is always kept safe.",
+                    ))
                     .with_style(UiComponentStyles {
                         font_color: Some(
                             appearance
@@ -1812,7 +1812,7 @@ impl SettingsWidget for NetworkLogWidget {
                 Align::new(
                     ui_builder
                         .link(
-                            "View network logging".to_owned(),
+                            tr("View network logging").into_owned(),
                             None,
                             Some(Box::new(|ctx| {
                                 ctx.dispatch_typed_action(PrivacyPageAction::LaunchNetworkLogging);
@@ -1840,7 +1840,7 @@ impl SettingsWidget for DataManagementWidget {
     type View = PrivacyPageView;
 
     fn search_terms(&self) -> &str {
-        "data management delete account"
+        "data management delete account 管理你的数据 数据管理 删除账户"
     }
 
     fn render(
@@ -1863,7 +1863,7 @@ impl SettingsWidget for DataManagementWidget {
             ))
             .with_child(
                 ui_builder
-                    .paragraph(DATA_MANAGEMENT_DESCRIPTION)
+                    .paragraph(tr(DATA_MANAGEMENT_DESCRIPTION))
                     .with_style(UiComponentStyles {
                         font_color: Some(
                             appearance
@@ -1886,7 +1886,7 @@ impl SettingsWidget for DataManagementWidget {
                     appearance
                         .ui_builder()
                         .link(
-                            DATA_MANAGEMENT_LINK_TEXT.into(),
+                            tr(DATA_MANAGEMENT_LINK_TEXT).into_owned(),
                             None,
                             Some(Box::new(|ctx| {
                                 ctx.dispatch_typed_action(
@@ -1916,7 +1916,7 @@ impl SettingsWidget for PrivacyPolicyWidget {
     type View = PrivacyPageView;
 
     fn search_terms(&self) -> &str {
-        "privacy policy terms"
+        "privacy policy terms 隐私政策 条款"
     }
 
     fn render(
@@ -1941,7 +1941,7 @@ impl SettingsWidget for PrivacyPolicyWidget {
                     appearance
                         .ui_builder()
                         .link(
-                            PRIVACY_POLICY_LINK_TEXT.into(),
+                            tr(PRIVACY_POLICY_LINK_TEXT).into_owned(),
                             Some(PRIVACY_POLICY_URL.into()),
                             None,
                             self.link_mouse_state.clone(),

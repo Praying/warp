@@ -226,7 +226,8 @@ impl SettingsWidget for BillingAndUsageWidget {
     type View = BillingAndUsageDispatchView;
 
     fn search_terms(&self) -> &str {
-        "plan billing a.i. ai usage limit credits dollars cost spend display unit balance overview"
+        "plan billing a.i. ai usage limit credits dollars cost spend display unit balance overview \
+         账单与用量 套餐 额度 余额 美元 消费上限 用量显示单位 概览 用量历史"
     }
 
     fn render(

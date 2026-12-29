@@ -3,6 +3,7 @@ use warp_core::ui::appearance::Appearance;
 use warp_graphql::queries::get_request_limit_info::WorkspaceIncludedUsageInfo;
 use warpui::Element;
 
+use crate::i18n::tr;
 use crate::settings::ai::UsageDisplayUnit;
 use crate::settings_view::billing_and_usage_page_v2::{
     BASE_CREDITS_DOT_COLOR, BalanceAmount, render_balance_card,
@@ -30,7 +31,7 @@ fn pool_balance(pool: &WorkspaceIncludedUsageInfo) -> PoolBalance {
             .next_refresh_time
             .utc()
             .with_timezone(&Local)
-            .format("Resets %b %d at %-I:%M %p")
+            .format(&tr("Resets %b %d at %-I:%M %p"))
             .to_string(),
     }
 }

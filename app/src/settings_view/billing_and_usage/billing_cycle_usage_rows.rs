@@ -23,6 +23,7 @@ use warpui::ui_components::components::UiComponent;
 use warpui::{AppContext, Element, EventContext, SingletonEntity};
 
 use crate::ai::AIRequestUsageModel;
+use crate::i18n::tr;
 use crate::settings_view::billing_and_usage::billing_cycle_usage_common::{
     BarSegment, BillingUsageMouseStates, ROW_BORDER_RADIUS, ROW_BORDER_WIDTH, TOOLTIP_GAP,
     aggregate_segments, cost_type_color, format_credits, format_usage_cost,
@@ -101,11 +102,14 @@ pub struct MemberUsageRow {
 fn viewer_identity(app: &AppContext) -> (Option<String>, String) {
     let auth_state = AuthStateProvider::as_ref(app).get();
     let viewer_uid = auth_state.user_id().map(|uid| uid.as_string());
+    if auth_state.using_local_credentials() {
+        return (viewer_uid, tr("Local User").into_owned());
+    }
     let display_name = auth_state
         .display_name()
         .or_else(|| auth_state.username_for_display())
         .or_else(|| auth_state.user_email())
-        .unwrap_or_else(|| "Your usage".to_string());
+        .unwrap_or_else(|| tr("Your usage").into_owned());
     (viewer_uid, display_name)
 }
 
@@ -189,7 +193,7 @@ impl MemberUsageRow {
             subject_type: AiCreditsUsageAndCostSubjectType::Team,
             subject_key: OTHER_MEMBERS_KEY.to_string(),
             subject_uid: None,
-            display_name: "Other members".to_string(),
+            display_name: tr("Other members").into_owned(),
             total_credits,
             segments,
             bar_max_credits: total_credits.max(1.0),

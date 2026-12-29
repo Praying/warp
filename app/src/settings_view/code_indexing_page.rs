@@ -53,6 +53,7 @@ use crate::ai::persisted_workspace::{
     EnablementState, LspRepoStatus, PersistedWorkspace, PersistedWorkspaceEvent,
 };
 use crate::code::lsp_telemetry::{LspControlActionType, LspEnablementSource, LspTelemetryEvent};
+use crate::i18n::tr;
 #[cfg(not(target_family = "wasm"))]
 use crate::remote_server::codebase_index_model::{
     RemoteCodebaseIndexModel, RemoteCodebaseIndexModelEvent, RemoteCodebaseIndexSettingsEntry,
@@ -103,13 +104,14 @@ fn codebase_indexing_disabled_admin_text(
     current_team_disables: bool,
 ) -> String {
     if current_team_disables {
-        return INDEXING_DISABLED_ADMIN_TEXT.to_string();
+        return tr(INDEXING_DISABLED_ADMIN_TEXT).into_owned();
     }
 
     blocking_team_name.map_or_else(
-        || INDEXING_DISABLED_ADMIN_TEXT.to_string(),
+        || tr(INDEXING_DISABLED_ADMIN_TEXT).into_owned(),
         |team_name| {
-            format!("Codebase indexing is unavailable because {team_name} has disabled it.")
+            tr("Codebase indexing is unavailable because {team_name} has disabled it.")
+                .replace("{team_name}", team_name)
         },
     )
 }
@@ -121,7 +123,9 @@ fn codebase_indexing_tooltip_text(
 ) -> Option<String> {
     let user_workspaces = UserWorkspaces::as_ref(app);
     match user_workspaces.teams_allow_codebase_context() {
-        AdminEnablementSetting::Enable => Some(INDEXING_WORKSPACE_ENABLED_ADMIN_TEXT.to_string()),
+        AdminEnablementSetting::Enable => {
+            Some(tr(INDEXING_WORKSPACE_ENABLED_ADMIN_TEXT).into_owned())
+        }
         AdminEnablementSetting::Disable => Some(codebase_indexing_disabled_admin_text(
             user_workspaces
                 .team_disabling_codebase_context()
@@ -133,7 +137,7 @@ fn codebase_indexing_tooltip_text(
                 }),
         )),
         AdminEnablementSetting::RespectUserSetting if !global_ai_enabled => {
-            Some(INDEXING_DISABLED_GLOBAL_AI_TEXT.to_string())
+            Some(tr(INDEXING_DISABLED_GLOBAL_AI_TEXT).into_owned())
         }
         AdminEnablementSetting::RespectUserSetting => None,
     }
@@ -748,7 +752,8 @@ impl SettingsWidget for CodePageWidget {
     type View = CodeIndexingPageView;
 
     fn search_terms(&self) -> &str {
-        "code coding codebase repository index indexing indices context path lsp language server"
+        "code coding codebase repository index indexing indices context path lsp language server \
+         代码库索引 仓库 上下文 路径 初始化 文件夹 项目规则 语言服务器"
     }
 
     fn render(
@@ -875,7 +880,7 @@ impl CodePageWidget {
                 .with_main_axis_alignment(MainAxisAlignment::SpaceBetween)
                 .with_child(
                     ui_builder
-                        .span(label)
+                        .span(tr(label))
                         .with_style(UiComponentStyles {
                             font_size: Some(16.0),
                             font_weight: Some(Weight::Semibold),
@@ -917,7 +922,7 @@ impl CodePageWidget {
 
         // Per Figma: subtext uses disabled_ui_text_color (#9b9b9b)
         ui_builder
-            .paragraph(description)
+            .paragraph(tr(description))
             .with_style(UiComponentStyles {
                 font_color: Some(theme.disabled_ui_text_color().into()),
                 ..Default::default()
@@ -934,7 +939,7 @@ impl CodePageWidget {
 
         Container::new(
             ui_builder
-                .span(CODE_FEATURE_NAME)
+                .span(tr(CODE_FEATURE_NAME))
                 .with_style(UiComponentStyles {
                     font_size: Some(24.0),
                     font_weight: Some(Weight::Bold),
@@ -955,7 +960,7 @@ impl CodePageWidget {
 
         Container::new(
             ui_builder
-                .span(INITIALIZATION_SETTINGS_HEADER)
+                .span(tr(INITIALIZATION_SETTINGS_HEADER))
                 .with_style(UiComponentStyles {
                     font_size: Some(18.0),
                     font_weight: Some(Weight::Semibold),
@@ -982,7 +987,7 @@ impl CodePageWidget {
         let theme = appearance.theme();
 
         let label = ui_builder
-            .span(CODEBASE_INDEXING_LABEL)
+            .span(tr(CODEBASE_INDEXING_LABEL))
             .with_style(UiComponentStyles {
                 font_size: Some(16.0),
                 font_weight: Some(Weight::Semibold),
@@ -1067,7 +1072,7 @@ impl CodePageWidget {
                     .with_cross_axis_alignment(CrossAxisAlignment::Center)
                     .with_child(
                         ui_builder
-                            .span("Initialized / indexed folders")
+                            .span(tr("Initialized / indexed folders"))
                             .with_style(UiComponentStyles {
                                 font_size: Some(16.0),
                                 font_weight: Some(Weight::Semibold),
@@ -1191,7 +1196,7 @@ impl CodePageWidget {
                 Container::new(
                     appearance
                         .ui_builder()
-                        .paragraph("No folders have been initialized yet.")
+                        .paragraph(tr("No folders have been initialized yet."))
                         .build()
                         .finish(),
                 )
@@ -1258,7 +1263,7 @@ impl CodePageWidget {
                 .with_text_and_icon_label(
                     warpui::ui_components::button::TextAndIcon::new(
                         warpui::ui_components::button::TextAndIconAlignment::IconFirst,
-                        "Open project rules",
+                        tr("Open project rules"),
                         warpui::elements::Icon::new(
                             "bundled/svg/file-code-02.svg",
                             theme.foreground(),
@@ -1422,7 +1427,7 @@ impl CodePageWidget {
         let mut column = Flex::column().with_spacing(SUB_SECTION_MARGIN);
         column.add_child(
             ui_builder
-                .span("INDEXING")
+                .span(tr("INDEXING"))
                 .with_style(UiComponentStyles {
                     font_size: Some(11.0),
                     font_weight: Some(Weight::Semibold),
@@ -1461,7 +1466,7 @@ impl CodePageWidget {
         let theme = appearance.theme();
         let Some(index_state) = index_state else {
             return IndexingStatusPresentation {
-                text: Cow::from("No index created"),
+                text: tr("No index created"),
                 color: theme.disabled_ui_text_color().into_solid(),
                 icon: Some(Icon::SlashCircle),
                 refresh_action: None,
@@ -1471,14 +1476,18 @@ impl CodePageWidget {
 
         if index_state.has_pending() {
             let text = match index_state.sync_progress() {
-                Some(SyncProgress::Discovering { total_nodes }) => {
-                    Cow::from(format!("Discovered {total_nodes} chunks"))
-                }
+                Some(SyncProgress::Discovering { total_nodes }) => Cow::from(
+                    tr("Discovered {total_nodes} chunks")
+                        .replace("{total_nodes}", &total_nodes.to_string()),
+                ),
                 Some(SyncProgress::Syncing {
                     completed_nodes,
                     total_nodes,
-                }) => Cow::from(format!("Syncing - {completed_nodes} / {total_nodes}")),
-                None => Cow::from("Syncing..."),
+                }) => Cow::from(format!(
+                    "{} - {completed_nodes} / {total_nodes}",
+                    tr("Syncing")
+                )),
+                None => tr("Syncing..."),
             };
 
             return IndexingStatusPresentation {
@@ -1514,7 +1523,7 @@ impl CodePageWidget {
             };
 
             return IndexingStatusPresentation {
-                text: Cow::from(text),
+                text: tr(text),
                 color,
                 icon: Some(icon),
                 refresh_action: Some(IndexingRefreshAction::Resync),
@@ -1524,7 +1533,7 @@ impl CodePageWidget {
 
         log::warn!("No index state for codebase");
         IndexingStatusPresentation {
-            text: Cow::from("No index built"),
+            text: tr("No index built"),
             color: theme.nonactive_ui_text_color().into_solid(),
             icon: None,
             refresh_action: None,
@@ -1542,7 +1551,7 @@ impl CodePageWidget {
 
         match status.state {
             RemoteCodebaseIndexState::NotEnabled => IndexingStatusPresentation {
-                text: Cow::from("No index created"),
+                text: tr("No index created"),
                 color: theme.disabled_ui_text_color().into_solid(),
                 icon: Some(Icon::SlashCircle),
                 refresh_action: Some(IndexingRefreshAction::RequestRemote),
@@ -1551,7 +1560,7 @@ impl CodePageWidget {
             RemoteCodebaseIndexState::Unavailable => {
                 let limit_reached = remote_codebase_index_limit_reached(status);
                 IndexingStatusPresentation {
-                    text: Cow::from(if limit_reached {
+                    text: tr(if limit_reached {
                         "Index limit reached"
                     } else {
                         "Unavailable"
@@ -1571,27 +1580,28 @@ impl CodePageWidget {
                 }
             }
             RemoteCodebaseIndexState::Disabled => IndexingStatusPresentation {
-                text: Cow::from("Disabled"),
+                text: tr("Disabled"),
                 color: theme.disabled_ui_text_color().into_solid(),
                 icon: Some(Icon::SlashCircle),
                 refresh_action: Some(IndexingRefreshAction::RequestRemote),
                 show_delete: true,
             },
             RemoteCodebaseIndexState::Queued => IndexingStatusPresentation {
-                text: Cow::from("Queued"),
+                text: tr("Queued"),
                 color: theme.disabled_ui_text_color().into_solid(),
                 icon: None,
                 refresh_action: None,
                 show_delete: true,
             },
             RemoteCodebaseIndexState::Indexing => {
+                let indexing = tr("Indexing");
                 let text = match (status.progress_completed, status.progress_total) {
                     (Some(completed), Some(total)) => {
-                        Cow::from(format!("Indexing - {completed} / {total}"))
+                        Cow::from(format!("{indexing} - {completed} / {total}"))
                     }
-                    (Some(completed), None) => Cow::from(format!("Indexing - {completed}")),
-                    (None, Some(total)) => Cow::from(format!("Indexing - 0 / {total}")),
-                    (None, None) => Cow::from("Indexing..."),
+                    (Some(completed), None) => Cow::from(format!("{indexing} - {completed}")),
+                    (None, Some(total)) => Cow::from(format!("{indexing} - 0 / {total}")),
+                    (None, None) => tr("Indexing..."),
                 };
 
                 IndexingStatusPresentation {
@@ -1603,21 +1613,21 @@ impl CodePageWidget {
                 }
             }
             RemoteCodebaseIndexState::Ready => IndexingStatusPresentation {
-                text: Cow::from("Synced"),
+                text: tr("Synced"),
                 color: theme.ansi_fg_green(),
                 icon: Some(Icon::Check),
                 refresh_action: Some(IndexingRefreshAction::Resync),
                 show_delete: true,
             },
             RemoteCodebaseIndexState::Stale => IndexingStatusPresentation {
-                text: Cow::from("Stale"),
+                text: tr("Stale"),
                 color: theme.nonactive_ui_detail().into_solid(),
                 icon: Some(Icon::ClockRefresh),
                 refresh_action: Some(IndexingRefreshAction::Resync),
                 show_delete: true,
             },
             RemoteCodebaseIndexState::Failed => IndexingStatusPresentation {
-                text: Cow::from("Failed"),
+                text: tr("Failed"),
                 color: theme.ui_error_color(),
                 icon: Some(Icon::AlertTriangle),
                 refresh_action: Some(IndexingRefreshAction::Resync),
@@ -1768,7 +1778,7 @@ impl CodePageWidget {
         // "LSP SERVERS" label
         content.add_child(
             ui_builder
-                .span("LSP SERVERS")
+                .span(tr("LSP SERVERS"))
                 .with_style(UiComponentStyles {
                     font_size: Some(11.0),
                     font_weight: Some(Weight::Semibold),
@@ -1889,7 +1899,7 @@ impl CodePageWidget {
 
         name_desc_column.add_child(
             ui_builder
-                .label(description)
+                .label(tr(description))
                 .with_style(UiComponentStyles {
                     font_color: Some(theme.disabled_ui_text_color().into()),
                     font_size: Some(12.),
@@ -2035,7 +2045,7 @@ impl CodePageWidget {
 
         name_status_column.add_child(
             ui_builder
-                .label(status_text)
+                .label(tr(status_text))
                 .with_style(UiComponentStyles {
                     font_color: status_text_color,
                     font_size: Some(12.),
@@ -2065,7 +2075,7 @@ impl CodePageWidget {
                     background: Some(theme.surface_3().into()),
                     ..Default::default()
                 })
-                .with_text_label("Restart server".to_owned())
+                .with_text_label(tr("Restart server").into_owned())
                 .build()
                 .with_cursor(Cursor::PointingHand)
                 .on_click(move |ctx, _, _| {
@@ -2095,7 +2105,7 @@ impl CodePageWidget {
                         font_size: Some(12.),
                         ..Default::default()
                     })
-                    .with_text_label("View logs".to_owned())
+                    .with_text_label(tr("View logs").into_owned())
                     .build()
                     .with_cursor(Cursor::PointingHand)
                     .on_click(move |ctx, _, _| {
@@ -2183,7 +2193,8 @@ impl SettingsWidget for CodeIndexingPageWidget {
     type View = CodeIndexingPageView;
 
     fn search_terms(&self) -> &str {
-        "codebase index indexing repository code context embedding auto-index lsp language server"
+        "codebase index indexing repository code context embedding auto-index lsp language server \
+         代码库索引 仓库 自动索引 索引新文件夹 上下文 项目规则 初始化 语言服务器 日志"
     }
 
     fn render(
@@ -2257,7 +2268,7 @@ impl SettingsWidget for CodeIndexingPageWidget {
             if !CodebaseIndexManager::as_ref(app).can_create_new_indices() {
                 content.add_child(
                     ui_builder
-                        .paragraph(CODEBASE_INDEX_LIMIT_REACHED)
+                        .paragraph(tr(CODEBASE_INDEX_LIMIT_REACHED))
                         .with_style(UiComponentStyles {
                             font_color: Some(appearance.theme().disabled_ui_text_color().into()),
                             ..Default::default()

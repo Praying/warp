@@ -19,6 +19,7 @@ use warpui::{
 
 use crate::ai::AIRequestUsageModel;
 use crate::auth::AuthManager;
+use crate::i18n::tr;
 use crate::menu::{self, Menu, MenuItem, MenuItemFields};
 use crate::settings_view::admin_actions::AdminActions;
 use crate::settings_view::billing_and_usage::billing_cycle_usage_common::{
@@ -417,7 +418,7 @@ impl BillingCycleUsageSectionView {
             .with_main_axis_size(MainAxisSize::Max);
 
         row.add_child(
-            Text::new_inline("Usage", appearance.ui_font_family(), HEADER_FONT_SIZE)
+            Text::new_inline(tr("Usage"), appearance.ui_font_family(), HEADER_FONT_SIZE)
                 .with_style(Properties::default().weight(Weight::Bold))
                 .with_color(theme.active_ui_text_color().into())
                 .finish(),
@@ -482,7 +483,7 @@ impl BillingCycleUsageSectionView {
         let theme = appearance.theme();
         let reset_str = AIRequestUsageModel::as_ref(app)
             .next_refresh_time_local()
-            .format("Resets %b %d, %-I:%M %p")
+            .format(&tr("Resets %b %d, %-I:%M %p"))
             .to_string();
         Some(
             Text::new_inline(
@@ -637,7 +638,7 @@ impl BillingCycleUsageSectionView {
             row.add_child(
                 Container::new(
                     Text::new_inline(
-                        label,
+                        tr(label),
                         appearance.ui_font_family(),
                         appearance.ui_font_size(),
                     )
@@ -782,8 +783,7 @@ fn legend_style_for(cost_type: AiCreditsUsageAndCostType) -> (ColorU, &'static s
 fn render_aggregate_legend_tooltip(appearance: &Appearance) -> Box<dyn Element> {
     let theme = appearance.theme();
     let text = Text::new_inline(
-        "Other team members' usage across add-on, pay-as-you-go, and cloud-only credits."
-            .to_string(),
+        tr("Other team members' usage across add-on, pay-as-you-go, and cloud-only credits."),
         appearance.ui_font_family(),
         12.,
     )

@@ -1099,7 +1099,7 @@ impl SettingsWidget for KeybindingsWidget {
     type View = KeybindingsView;
 
     fn search_terms(&self) -> &str {
-        "keybindings keyboard shortcuts hotkeys"
+        "keybindings keyboard shortcuts hotkeys 键盘 快捷键 热键 键位"
     }
 
     fn render(

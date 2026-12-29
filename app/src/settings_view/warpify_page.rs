@@ -30,6 +30,7 @@ use super::settings_page::{
     render_dropdown_item, render_page_title,
 };
 use super::{SettingsAction, SettingsSection, ToggleSettingActionPair, flags};
+use crate::i18n::tr;
 use crate::server::telemetry::TelemetryEvent;
 use crate::settings::{ReuseExistingSshControlMaster, SshSettings};
 use crate::terminal::warpify::settings::{
@@ -265,7 +266,7 @@ impl Entity for WarpifyPageView {
 fn build_sub_sub_title(title: &str, appearance: &Appearance) -> Container {
     appearance
         .ui_builder()
-        .span(title.to_string())
+        .span(tr(title).into_owned())
         .with_style(UiComponentStyles {
             font_size: Some(CONTENT_FONT_SIZE),
             ..Default::default()
@@ -489,12 +490,12 @@ struct TitleWidget {
 impl TitleWidget {
     fn render_top_of_page(&self, appearance: &Appearance, _app: &AppContext) -> Box<dyn Element> {
         let warpify_description = vec![
-            FormattedTextFragment::plain_text(
+            FormattedTextFragment::plain_text(tr(
                 "Configure whether Warp attempts to “Warpify” (add support for blocks, \
                     input modes, etc) certain shells. ",
-            ),
+            )),
             FormattedTextFragment::hyperlink(
-                "Learn more",
+                tr("Learn more"),
                 "https://docs.warp.dev/terminal/warpify/subshells",
             ),
         ];
@@ -524,7 +525,7 @@ impl SettingsWidget for TitleWidget {
     type View = WarpifyPageView;
 
     fn search_terms(&self) -> &str {
-        "ssh subshell warpify session"
+        "ssh subshell warpify session 子 Shell 会话 终端增强"
     }
 
     fn render(
@@ -586,7 +587,7 @@ impl SettingsWidget for SubshellsWidget {
     type View = WarpifyPageView;
 
     fn search_terms(&self) -> &str {
-        "warpify subshell"
+        "warpify subshell 子 Shell 子进程 已添加的命令 拒绝列表 正则表达式"
     }
 
     fn render(
@@ -612,7 +613,7 @@ impl SettingsWidget for SSHWidget {
     type View = WarpifyPageView;
 
     fn search_terms(&self) -> &str {
-        "warpify ssh"
+        "warpify ssh controlmaster 交互式会话 安装扩展 远程主机 连接复用"
     }
 
     fn render(
@@ -726,7 +727,7 @@ impl SettingsWidget for SSHWidget {
                 ));
                 column.add_child(
                     ui_builder
-                        .paragraph(SSH_REUSE_CONTROL_MASTER_DESCRIPTION.to_owned())
+                        .paragraph(tr(SSH_REUSE_CONTROL_MASTER_DESCRIPTION))
                         .with_style(UiComponentStyles {
                             font_color: Some(description_text_color.into_solid()),
                             margin: Some(

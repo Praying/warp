@@ -48,6 +48,7 @@ use crate::cloud_object::model::persistence::{CloudModel, CloudModelEvent};
 use crate::editor::{
     EditorView, PropagateAndNoOpNavigationKeys, SingleLineEditorOptions, TextOptions,
 };
+use crate::i18n::tr;
 use crate::modal::{Modal, ModalEvent, ModalViewState};
 use crate::pane_group::Direction;
 use crate::search_bar::SearchBar;
@@ -350,7 +351,7 @@ impl MCPServersListPageView {
             template
                 .description
                 .clone()
-                .or_else(|| Some("Available to install".to_string())),
+                .or_else(|| Some(tr("Available to install").into_owned())),
             None, // Templates can never have tools
             None, // Templates cannot have an error
             title_chip_text.into_iter().collect(),
@@ -847,7 +848,7 @@ impl MCPServersListPageView {
                 // Show the toast that the server updated, even though we don't update the cloud template in this case
                 let window_id = ctx.window_id();
                 ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
-                    let toast = DismissibleToast::success(String::from("MCP server updated"));
+                    let toast = DismissibleToast::success(tr("MCP server updated").into_owned());
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
             }
@@ -1146,24 +1147,18 @@ impl MCPServersListPageView {
 
         let toggle_row = build_toggle_element(label, switch, appearance, None);
 
-        static FILE_BASED_MCP_DESCRIPTION_FRAGMENTS: std::sync::LazyLock<
-            Vec<FormattedTextFragment>,
-        > = std::sync::LazyLock::new(|| {
-            vec![
-                FormattedTextFragment::plain_text(
-                    "Automatically detect and spawn MCP servers from globally-scoped third-party AI agent configuration files (e.g. in your home directory). Servers detected inside a repository are never spawned automatically and must be enabled individually in the \"Detected from\" sections below. ",
-                ),
-                FormattedTextFragment::hyperlink(
-                    "See supported providers.",
-                    "https://docs.warp.dev/agents/capabilities/mcp#file-based-mcp-servers",
-                ),
-            ]
-        });
+        let description_fragments = vec![
+            FormattedTextFragment::plain_text(tr(
+                "Automatically detect and spawn MCP servers from globally-scoped third-party AI agent configuration files (e.g. in your home directory). Servers detected inside a repository are never spawned automatically and must be enabled individually in the \"Detected from\" sections below. ",
+            )),
+            FormattedTextFragment::hyperlink(
+                tr("See supported providers."),
+                "https://docs.warp.dev/agents/capabilities/mcp#file-based-mcp-servers",
+            ),
+        ];
 
         let description = FormattedTextElement::new(
-            FormattedText::new([FormattedTextLine::Line(
-                (*FILE_BASED_MCP_DESCRIPTION_FRAGMENTS).clone(),
-            )]),
+            FormattedText::new([FormattedTextLine::Line(description_fragments)]),
             style::CONTENT_FONT_SIZE,
             appearance.ui_font_family(),
             appearance.ui_font_family(),
@@ -1190,9 +1185,9 @@ impl MCPServersListPageView {
 
     fn render_page_body(&self, appearance: &Appearance, app: &AppContext) -> Box<dyn Element> {
         let description_fragments = vec![
-            FormattedTextFragment::plain_text(DESCRIPTION_TEXT),
+            FormattedTextFragment::plain_text(tr(DESCRIPTION_TEXT)),
             FormattedTextFragment::hyperlink(
-                "Learn more.",
+                tr("Learn more."),
                 "https://docs.warp.dev/agents/capabilities/mcp",
             ),
         ];
@@ -1276,7 +1271,7 @@ impl MCPServersListPageView {
 
                 if !owned_server_cards.is_empty() {
                     page.add_child(self.render_server_cards_section(
-                        "My MCPs",
+                        &tr("My MCPs"),
                         &owned_server_cards,
                         appearance,
                         app,
@@ -1288,8 +1283,8 @@ impl MCPServersListPageView {
                         .team_for_view_handle(&self.handle, app)
                         .map(|team| team.name.clone());
                     let shared_by_text = match team_name {
-                        Some(name) => format!("Shared by Warp and {name}"),
-                        None => "Shared by Warp and from other devices".to_string(),
+                        Some(name) => tr("Shared by Warp and {name}").replace("{name}", &name),
+                        None => tr("Shared by Warp and from other devices").into_owned(),
                     };
 
                     page.add_child(self.render_server_cards_section(
@@ -1300,7 +1295,7 @@ impl MCPServersListPageView {
                     ));
                 } else if !filtered_gallery_cards.is_empty() {
                     page.add_child(self.render_server_cards_section(
-                        "Shared from Warp",
+                        &tr("Shared from Warp"),
                         &filtered_gallery_cards,
                         appearance,
                         app,
@@ -1309,7 +1304,8 @@ impl MCPServersListPageView {
 
                 // Render one section per provider (e.g. "Detected from Claude").
                 for (provider, cards) in &filtered_file_based_cards {
-                    let section_title = format!("Detected from {}", provider.display_name());
+                    let section_title = tr("Detected from {provider}")
+                        .replace("{provider}", &tr(provider.display_name()));
                     page.add_child(self.render_server_cards_section(
                         &section_title,
                         cards,
@@ -1505,7 +1501,7 @@ impl MCPServersListPageView {
                         .with_child(
                             appearance
                                 .ui_builder()
-                                .wrappable_text(EMPTY_STATE_TEXT, true)
+                                .wrappable_text(tr(EMPTY_STATE_TEXT), true)
                                 .with_style(style::description_text(appearance))
                                 .build()
                                 .finish(),
@@ -1536,7 +1532,7 @@ impl MCPServersListPageView {
                         .with_child(
                             appearance
                                 .ui_builder()
-                                .wrappable_text(NO_SEARCH_RESULTS_TEXT, true)
+                                .wrappable_text(tr(NO_SEARCH_RESULTS_TEXT), true)
                                 .with_style(style::description_text(appearance))
                                 .build()
                                 .finish(),
@@ -1646,7 +1642,7 @@ impl MCPServersListPageView {
                     .templatable_mcp_server()
                     .description
                     .clone()
-                    .or_else(|| Some("Detected from config file".to_string())),
+                    .or_else(|| Some(tr("Detected from config file").into_owned())),
                 None, // tools only available when running
                 None, // no error when not yet started
                 title_chips,
@@ -1780,11 +1776,13 @@ impl MCPServersListPageView {
 
                 if is_shared {
                     match creator {
-                        Some(creator) => Some(TitleChip::text(format!("Shared by: {creator}"))),
-                        None => Some(TitleChip::text("Shared by a team member")),
+                        Some(creator) => Some(TitleChip::text(
+                            tr("Shared by: {creator}").replace("{creator}", &creator),
+                        )),
+                        None => Some(TitleChip::text(tr("Shared by a team member"))),
                     }
                 } else if matches!(item_id, ServerCardItemId::TemplatableMCP(_)) {
-                    Some(TitleChip::text("From another device"))
+                    Some(TitleChip::text(tr("From another device")))
                 } else {
                     None
                 }

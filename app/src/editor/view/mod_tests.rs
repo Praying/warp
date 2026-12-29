@@ -65,6 +65,40 @@ fn initialize_app(app: &mut App) {
 }
 
 #[test]
+#[serial_test::serial(language)]
+fn placeholder_uses_current_language_without_changing_the_editor_buffer() {
+    use crate::i18n::{AppLanguage, set_language};
+
+    App::test((), |mut app| async move {
+        initialize_app(&mut app);
+        let (_, view) = app.add_window(WindowStyle::NotStealFocus, |ctx| {
+            let mut view = EditorView::single_line(Default::default(), ctx);
+            view.set_placeholder_text("Search", ctx);
+            view
+        });
+
+        view.read(&app, |view, ctx| {
+            let snapshot = view.snapshot(ctx);
+            set_language(AppLanguage::SimplifiedChinese);
+            assert_eq!(
+                snapshot.matching_placeholder_text("").as_deref(),
+                Some("搜索")
+            );
+            assert_eq!(
+                snapshot.placeholder_texts.get("").map(String::as_str),
+                Some("Search")
+            );
+            assert_eq!(view.buffer_text(ctx), "");
+            set_language(AppLanguage::English);
+            assert_eq!(
+                snapshot.matching_placeholder_text("").as_deref(),
+                Some("Search")
+            );
+        });
+    });
+}
+
+#[test]
 fn test_selection_with_mouse() {
     App::test((), |mut app| async move {
         initialize_app(&mut app);
@@ -2951,6 +2985,7 @@ fn test_move_to_visual_line_start_non_wrapped_unchanged() -> Result<()> {
 /// to document start/end and cmd-left/cmd-right resolve to the visual-line
 /// action.
 #[test]
+#[serial_test::serial(language)]
 fn test_home_end_keybinding_resolution() {
     use warpui::keymap::{Keystroke, Trigger};
 

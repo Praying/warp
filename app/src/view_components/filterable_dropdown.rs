@@ -26,6 +26,7 @@ use crate::editor::{
     EditorView, Event as EditorEvent, PropagateAndNoOpNavigationKeys, SingleLineEditorOptions,
     TextOptions,
 };
+use crate::i18n::tr;
 use crate::menu::{Event as MenuEvent, Menu, MenuItem, MenuVariant};
 
 const EMPTY_DROPDOWN_HEIGHT: f32 = 50.0;
@@ -452,19 +453,19 @@ where
 
     fn render_closed_top_bar(&self, appearance: &Appearance) -> Box<dyn Element> {
         let (selected_item_text, font_family_id, is_placeholder) = match self.static_menu_header {
-            Some(header) => (header.to_string(), None, false),
+            Some(header) => (tr(header).into_owned(), None, false),
             None => match self.selected_item.clone() {
                 Some(MenuItem::Item(fields)) => {
                     let label = fields.label();
                     let text = if let Some(formatter) = &self.menu_header_text_override {
                         formatter(label)
                     } else {
-                        label.to_string()
+                        fields.display_label().into_owned()
                     };
                     (text, fields.override_font_family(), false)
                 }
                 _ => match &self.placeholder {
-                    Some(placeholder) => (placeholder.clone(), None, true),
+                    Some(placeholder) => (tr(placeholder).into_owned(), None, true),
                     None => (String::new(), None, false),
                 },
             },
@@ -612,7 +613,7 @@ where
         let background_fill = appearance.theme().surface_2();
         let empty_text = appearance
             .ui_builder()
-            .span("No matches found.")
+            .span(tr("No matches found.").into_owned())
             .with_style(UiComponentStyles {
                 font_color: Some(appearance.theme().sub_text_color(background_fill).into()),
                 ..Default::default()
@@ -757,9 +758,16 @@ where
     }
 
     fn item_matches_filter(item: &MenuItem<DropdownAction>, filter_query: &str) -> bool {
-        filter_query.is_empty()
-            || Self::item_label(item)
-                .is_some_and(|label| label.to_lowercase().contains(filter_query))
+        if filter_query.is_empty() {
+            return true;
+        }
+        let MenuItem::Item(fields) = item else {
+            return false;
+        };
+        let label = fields.label();
+        let displayed = fields.display_label();
+        label.to_lowercase().contains(filter_query)
+            || (displayed != label && displayed.to_lowercase().contains(filter_query))
     }
 
     fn dropdown_items_len(&self, ctx: &AppContext) -> usize {
@@ -883,3 +891,7 @@ where
         }
     }
 }
+
+#[cfg(test)]
+#[path = "filterable_dropdown_tests.rs"]
+mod tests;

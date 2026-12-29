@@ -30,6 +30,7 @@ use super::settings_page::{
 };
 use crate::ai::blocklist::agent_view::agent_input_footer::editor::AgentToolbarInlineEditor;
 use crate::editor::{EditorView, InteractionState};
+use crate::i18n::tr;
 
 pub fn should_show_mcp_servers() -> bool {
     FeatureFlag::McpServer.is_enabled() && ContextFlag::ShowMCPServers.is_enabled()
@@ -61,7 +62,7 @@ pub fn render_toolbar_layout_editor(
     let label = Container::new(
         appearance
             .ui_builder()
-            .span("Toolbar layout".to_string())
+            .span(tr("Toolbar layout").into_owned())
             .with_style(UiComponentStyles {
                 font_size: Some(CONTENT_FONT_SIZE),
                 ..Default::default()
@@ -166,7 +167,7 @@ pub fn render_ai_setting_description_with_font_size(
 ) -> Box<dyn Element> {
     let ui_builder = Appearance::as_ref(app).ui_builder();
     ui_builder
-        .paragraph(description)
+        .paragraph(tr(&description.into()).into_owned())
         .with_style(UiComponentStyles {
             font_size: Some(font_size),
             font_color: Some(styles::description_font_color(is_setting_toggleable, app).into()),

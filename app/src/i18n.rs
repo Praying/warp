@@ -61,10 +61,14 @@ fn is_simplified_chinese() -> bool {
 /// the English locale pass through unchanged, so untranslated surfaces keep
 /// working and upstream string changes simply fall back to English.
 pub fn tr(text: &str) -> Cow<'_, str> {
-    if is_simplified_chinese()
-        && let Some(translated) = zh_cn::translate(text)
-    {
+    if !is_simplified_chinese() {
+        return Cow::Borrowed(text);
+    }
+    if let Some(translated) = zh_cn::translate(text) {
         return Cow::Borrowed(translated);
+    }
+    if let Some(command) = text.strip_prefix("Slash command: /") {
+        return Cow::Owned(format!("斜杠命令：/{command}"));
     }
     Cow::Borrowed(text)
 }

@@ -24,6 +24,7 @@ use crate::ai::execution_profiles::profiles::{
 };
 use crate::ai::llms::LLMPreferences;
 use crate::cloud_object::model::generic_string_model::StringModel;
+use crate::i18n::tr;
 use crate::settings::AISettings;
 use crate::view_components::action_button::{ActionButton, ButtonSize, SecondaryTheme};
 use crate::{TemplatableMCPServerManager, UserWorkspaces};
@@ -144,11 +145,17 @@ impl View for ExecutionProfileView {
 
         let is_current_default =
             self.profile_id == AIExecutionProfilesModel::as_ref(app).default_profile_id();
+        let mut profile_name = profile.display_name();
+        if profile.name.trim().is_empty()
+            || (self.profile_id.is_default() && profile_name == "Default")
+        {
+            profile_name = tr(&profile_name).into_owned();
+        }
 
         let mut title_row = Flex::row()
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_child(
-                Text::new(profile.display_name(), appearance.ui_font_family(), 14.)
+                Text::new(profile_name, appearance.ui_font_family(), 14.)
                     .with_style(Properties::default().weight(Weight::Medium))
                     .with_color(if is_any_ai_enabled {
                         appearance.theme().active_ui_text_color().into()
@@ -160,13 +167,9 @@ impl View for ExecutionProfileView {
         if is_current_default {
             title_row.add_child(
                 Container::new(
-                    Text::new(
-                        crate::i18n::tr("Default").into_owned(),
-                        appearance.ui_font_family(),
-                        10.,
-                    )
-                    .with_color(appearance.theme().accent().into())
-                    .finish(),
+                    Text::new(tr("Default"), appearance.ui_font_family(), 10.)
+                        .with_color(appearance.theme().accent().into())
+                        .finish(),
                 )
                 .with_border(
                     warpui::elements::Border::all(1.).with_border_fill(appearance.theme().accent()),
@@ -196,7 +199,7 @@ impl View for ExecutionProfileView {
                     let mut model_flex = Flex::column();
                     model_flex.add_child(
                         Container::new(
-                            Text::new("MODELS", appearance.ui_font_family(), 10.)
+                            Text::new(tr("MODELS"), appearance.ui_font_family(), 10.)
                                 .with_color(appearance.theme().disabled_ui_text_color().into())
                                 .finish(),
                         )
@@ -242,7 +245,7 @@ impl View for ExecutionProfileView {
                         let mut permissions_column = Flex::column()
                             .with_child(
                                 Container::new(
-                                    Text::new("PERMISSIONS", appearance.ui_font_family(), 10.)
+                                    Text::new(tr("PERMISSIONS"), appearance.ui_font_family(), 10.)
                                         .with_color(
                                             appearance.theme().disabled_ui_text_color().into(),
                                         )
@@ -470,7 +473,7 @@ where
     let items_vec: Vec<String> = items.into_iter().map(|item| item.to_string()).collect();
     if items_vec.is_empty() {
         return Container::new(
-            Text::new("None", appearance.ui_font_family(), 12.)
+            Text::new(tr("None"), appearance.ui_font_family(), 12.)
                 .with_color(appearance.theme().disabled_ui_text_color().into())
                 .finish(),
         )
@@ -543,7 +546,7 @@ fn render_allowlist_denylist_row(
             )
             .with_child(
                 Container::new(
-                    Text::new(label, appearance.ui_font_family(), 12.)
+                    Text::new(tr(&label).into_owned(), appearance.ui_font_family(), 12.)
                         .with_color(if is_ai_enabled {
                             appearance
                                 .theme()
@@ -619,7 +622,7 @@ fn render_model_line_with_icon(
     appearance: &Appearance,
     is_ai_enabled: bool,
 ) -> Box<dyn Element> {
-    let label = label.into();
+    let label = tr(&label.into()).into_owned();
     let model_name = model_name.into();
 
     Container::new(
@@ -681,8 +684,8 @@ fn render_permission_line_with_icon(
     appearance: &Appearance,
     is_ai_enabled: bool,
 ) -> Box<dyn Element> {
-    let label = label.into();
-    let permission_text = permission_text.into();
+    let label = tr(&label.into()).into_owned();
+    let permission_text = tr(&permission_text.into()).into_owned();
 
     Flex::row()
         .with_cross_axis_alignment(CrossAxisAlignment::Center)

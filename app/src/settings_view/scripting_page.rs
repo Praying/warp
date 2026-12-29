@@ -20,6 +20,8 @@ use super::settings_page::{
     SettingsWidget, render_body_item,
 };
 use super::{SettingsSection, ToggleState};
+#[cfg(target_os = "macos")]
+use crate::i18n::tr;
 use crate::settings::{LocalControlMode, LocalControlModeSetting, LocalControlSettings};
 #[cfg(target_os = "macos")]
 use crate::view_components::DismissibleToast;
@@ -219,7 +221,7 @@ impl SettingsWidget for WarpControlCliInstallWidget {
     type View = ScriptingSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "warp control cli command warpctrl install scripting"
+        "warp control cli command warpctrl install scripting 脚本 自动化 安装"
     }
 
     fn render(
@@ -243,7 +245,7 @@ impl SettingsWidget for WarpControlCliInstallWidget {
                 ButtonVariant::Secondary,
                 self.install_button_mouse_state.clone(),
             )
-            .with_text_label(label.to_owned());
+            .with_text_label(tr(label).into_owned());
         if disabled {
             button = button.disabled();
         }
@@ -275,7 +277,7 @@ impl SettingsWidget for LocalControlModeWidget {
     type View = ScriptingSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "scripting warp control automation warpctrl local cli scripts disabled enabled"
+        "scripting warp control automation warpctrl local cli scripts disabled enabled 脚本 自动化 控制 启用 禁用"
     }
 
     fn render(

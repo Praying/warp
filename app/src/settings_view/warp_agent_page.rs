@@ -10,7 +10,6 @@ use std::collections::HashMap;
 use std::ops::Not;
 #[cfg(feature = "local_fs")]
 use std::path::PathBuf;
-use std::sync::LazyLock;
 use std::time::Duration;
 
 use ::ai::api_keys::{
@@ -92,6 +91,7 @@ use crate::editor::{
     EditorOptions, EditorView, Event as EditorEvent, PropagateAndNoOpNavigationKeys,
     SingleLineEditorOptions, TextColors, TextOptions,
 };
+use crate::i18n::tr;
 use crate::modal::{Modal, ModalEvent, ModalViewState};
 use crate::server::telemetry::{
     AgentModeAutoDetectionSettingOrigin, ToggleCodeSuggestionsSettingSource,
@@ -1017,39 +1017,35 @@ impl WarpAgentPageView {
         });
 
         let custom_endpoint_modal_view = ctx.add_typed_action_view(|ctx| {
-            Modal::new(
-                Some("Add custom endpoint".to_string()),
-                custom_endpoint_modal_body.clone(),
-                ctx,
-            )
-            .with_modal_style(UiComponentStyles {
-                width: Some(560.),
-                ..Default::default()
-            })
-            .with_header_style(UiComponentStyles {
-                padding: Some(Coords {
-                    top: 24.,
-                    bottom: 0.,
-                    left: 24.,
-                    right: 24.,
-                }),
-                font_size: Some(16.),
-                font_weight: Some(Weight::Bold),
-                ..Default::default()
-            })
-            .with_body_style(UiComponentStyles {
-                padding: Some(Coords {
-                    top: 0.,
-                    bottom: 24.,
-                    left: 24.,
-                    right: 0.,
-                }),
-                ..Default::default()
-            })
-            .with_background_opacity(100)
-            .with_max_height_percentage(CUSTOM_ENDPOINT_MODAL_MAX_HEIGHT_PERCENTAGE)
-            .with_dismiss_on_click()
-            .with_dismiss_keystroke(Keystroke::parse("escape").unwrap())
+            Modal::new(None, custom_endpoint_modal_body.clone(), ctx)
+                .with_modal_style(UiComponentStyles {
+                    width: Some(560.),
+                    ..Default::default()
+                })
+                .with_header_style(UiComponentStyles {
+                    padding: Some(Coords {
+                        top: 24.,
+                        bottom: 0.,
+                        left: 24.,
+                        right: 24.,
+                    }),
+                    font_size: Some(16.),
+                    font_weight: Some(Weight::Bold),
+                    ..Default::default()
+                })
+                .with_body_style(UiComponentStyles {
+                    padding: Some(Coords {
+                        top: 0.,
+                        bottom: 24.,
+                        left: 24.,
+                        right: 0.,
+                    }),
+                    ..Default::default()
+                })
+                .with_background_opacity(100)
+                .with_max_height_percentage(CUSTOM_ENDPOINT_MODAL_MAX_HEIGHT_PERCENTAGE)
+                .with_dismiss_on_click()
+                .with_dismiss_keystroke(Keystroke::parse("escape").unwrap())
         });
         ctx.subscribe_to_view(&custom_endpoint_modal_view, |me, _, event, ctx| {
             me.handle_custom_endpoint_modal_close_event(event, ctx);
@@ -1063,23 +1059,19 @@ impl WarpAgentPageView {
             me.handle_set_default_model_modal_event(event, ctx);
         });
         let set_default_model_modal_view = ctx.add_typed_action_view(|ctx| {
-            Modal::new(
-                Some("Change your default model?".to_string()),
-                set_default_model_modal_body.clone(),
-                ctx,
-            )
-            .with_modal_style(UiComponentStyles {
-                width: Some(480.),
-                height: Some(380.),
-                ..Default::default()
-            })
-            .with_body_style(UiComponentStyles {
-                height: Some(300.),
-                ..Default::default()
-            })
-            .with_background_opacity(100)
-            .with_dismiss_on_click()
-            .with_dismiss_keystroke(Keystroke::parse("escape").unwrap())
+            Modal::new(None, set_default_model_modal_body.clone(), ctx)
+                .with_modal_style(UiComponentStyles {
+                    width: Some(480.),
+                    height: Some(380.),
+                    ..Default::default()
+                })
+                .with_body_style(UiComponentStyles {
+                    height: Some(300.),
+                    ..Default::default()
+                })
+                .with_background_opacity(100)
+                .with_dismiss_on_click()
+                .with_dismiss_keystroke(Keystroke::parse("escape").unwrap())
         });
         ctx.subscribe_to_view(
             &set_default_model_modal_view,
@@ -1202,8 +1194,8 @@ impl WarpAgentPageView {
                     crate::ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                         toast_stack.add_ephemeral_toast(
                             crate::view_components::DismissibleToast::error(
-                                "Couldn't disconnect your ChatGPT subscription. Please try again."
-                                    .to_string(),
+                                tr("Couldn't disconnect your ChatGPT subscription. Please try again.")
+                                    .into_owned(),
                             ),
                             window_id,
                             ctx,
@@ -1305,7 +1297,7 @@ impl WarpAgentPageView {
                 let window_id = ctx.window_id();
                 crate::ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                     let toast = crate::view_components::DismissibleToast::success(
-                        "Default model updated".to_string(),
+                        tr("Default model updated").into_owned(),
                     );
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
@@ -1322,14 +1314,21 @@ impl WarpAgentPageView {
 
     fn show_set_default_model_modal(
         &mut self,
-        description: String,
+        mut description: String,
         choices: Vec<(LLMId, String)>,
         ctx: &mut ViewContext<Self>,
     ) {
+        let current_default = Self::active_base_model_display_name(ctx);
+        description.push_str(&tr(
+            "but your default model is currently set to {current_default}, which won't work without \
+             Warp credits. Would you like to change your default model?",
+        ).replace("{current_default}", &current_default));
         self.set_default_model_modal.view.update(ctx, |modal, ctx| {
+            modal.set_title(Some(tr("Change your default model?").into_owned()));
             modal.body().update(ctx, |body, ctx| {
                 body.set_choices(description, choices, ctx);
             });
+            ctx.notify();
         });
         self.set_default_model_modal.open();
         // Focus the modal so Escape closes it (the modal's escape binding only
@@ -1436,12 +1435,8 @@ impl WarpAgentPageView {
             return;
         }
         let provider_name = provider.display_name();
-        let current_default = Self::active_base_model_display_name(ctx);
-        let description = format!(
-            "You added your own {provider_name} API key, but your default model is currently set \
-             to {current_default}, which won't work without Warp credits. Would you like to change \
-             your default model?"
-        );
+        let description = tr("You added your own {provider_name} API key, ")
+            .replace("{provider_name}", provider_name);
         self.show_set_default_model_modal(description, choices, ctx);
     }
 
@@ -1481,13 +1476,8 @@ impl WarpAgentPageView {
         if choices.is_empty() {
             return;
         }
-        let current_default = Self::active_base_model_display_name(ctx);
-        let description = format!(
-            "You added the \"{}\" custom endpoint, but your default model is currently set to \
-             {current_default}, which won't work without Warp credits. Would you like to change \
-             your default model?",
-            endpoint.name
-        );
+        let description = tr("You added the \"{endpoint}\" custom endpoint, ")
+            .replace("{endpoint}", &endpoint.name);
         self.show_set_default_model_modal(description, choices, ctx);
     }
 
@@ -1561,7 +1551,7 @@ impl WarpAgentPageView {
         self.pending_remove_custom_endpoint_index = None;
 
         self.custom_endpoint_modal_state
-            .set_title(Some("Add custom endpoint".to_string()), ctx);
+            .set_title(Some(tr("Add custom endpoint").into_owned()), ctx);
         self.custom_endpoint_modal_state.prefill(None, None, ctx);
         self.custom_endpoint_modal_state.open(ctx);
         ctx.emit(WarpAgentPageEvent::ShowModal);
@@ -1587,7 +1577,7 @@ impl WarpAgentPageView {
         self.pending_remove_custom_endpoint_index = None;
 
         self.custom_endpoint_modal_state
-            .set_title(Some("Edit custom endpoint".to_string()), ctx);
+            .set_title(Some(tr("Edit custom endpoint").into_owned()), ctx);
         self.custom_endpoint_modal_state
             .prefill(endpoint.as_ref(), Some(index), ctx);
         self.custom_endpoint_modal_state.open(ctx);
@@ -1652,7 +1642,7 @@ impl WarpAgentPageView {
                 let window_id = ctx.window_id();
                 crate::ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                     let toast = crate::view_components::DismissibleToast::success(
-                        "Endpoint added".to_string(),
+                        tr("Endpoint added").into_owned(),
                     );
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
@@ -1697,7 +1687,7 @@ impl WarpAgentPageView {
                 let window_id = ctx.window_id();
                 crate::ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                     let toast = crate::view_components::DismissibleToast::success(
-                        "Endpoint saved".to_string(),
+                        tr("Endpoint saved").into_owned(),
                     );
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
@@ -1785,7 +1775,7 @@ impl WarpAgentPageView {
                 let window_id = ctx.window_id();
                 crate::ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                     let toast = crate::view_components::DismissibleToast::success(
-                        "Endpoint removed".to_string(),
+                        tr("Endpoint removed").into_owned(),
                     );
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
@@ -1846,8 +1836,9 @@ impl WarpAgentPageView {
                 );
                 let window_id = ctx.window_id();
                 ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
-                    let toast =
-                        DismissibleToast::error(format!("Couldn't start Grok login: {err}"));
+                    let toast = DismissibleToast::error(
+                        tr("Couldn't start Grok login: {err}").replace("{err}", &err.to_string()),
+                    );
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
                 return;
@@ -1872,11 +1863,11 @@ impl WarpAgentPageView {
         let window_id = ctx.window_id();
         ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
             let toast = DismissibleToast::default(
-                "Opening your browser to connect your SuperGrok subscription…".to_string(),
+                tr("Opening your browser to connect your SuperGrok subscription…").into_owned(),
             )
             .with_object_id(GROK_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string())
             .with_link(
-                ToastLink::new("Copy URL".to_string())
+                ToastLink::new(tr("Copy URL").into_owned())
                     .with_onclick_action(WorkspaceAction::CopyTextToClipboard(authorize_url)),
             );
             toast_stack.add_persistent_toast(toast, window_id, ctx);
@@ -1951,8 +1942,11 @@ impl WarpAgentPageView {
                     let window_id = ctx.window_id();
                     ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                         toast_stack.add_ephemeral_toast(
-                            DismissibleToast::error(format!("Couldn't connect SuperGrok: {err}"))
-                                .with_object_id(GROK_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string()),
+                            DismissibleToast::error(
+                                tr("Couldn't connect SuperGrok: {err}")
+                                    .replace("{err}", &err.to_string()),
+                            )
+                            .with_object_id(GROK_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string()),
                             window_id,
                             ctx,
                         );
@@ -1990,13 +1984,12 @@ impl WarpAgentPageView {
                     let window_id = ctx.window_id();
                     ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                         let toast = DismissibleToast::default(
-                            "Opening your browser to connect your ChatGPT subscription. You may \
-                             be asked to sign in to Warp first…"
-                                .to_string(),
+                            tr("Opening your browser to connect your ChatGPT subscription. You may \
+                             be asked to sign in to Warp first…").into_owned(),
                         )
                         .with_object_id(CHATGPT_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string())
                         .with_link(
-                            ToastLink::new("Copy URL".to_string()).with_onclick_action(
+                            ToastLink::new(tr("Copy URL").into_owned()).with_onclick_action(
                                 WorkspaceAction::CopyTextToClipboard(authorize_url),
                             ),
                         );
@@ -2010,9 +2003,11 @@ impl WarpAgentPageView {
                     ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                         toast_stack.add_ephemeral_toast(
                             DismissibleToast::error(
-                                "Couldn't start connecting your ChatGPT subscription. Please \
-                                 try again."
-                                    .to_string(),
+                                tr(
+                                    "Couldn't start connecting your ChatGPT subscription. Please \
+                                 try again.",
+                                )
+                                .into_owned(),
                             )
                             .with_object_id(CHATGPT_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string()),
                             window_id,
@@ -2122,7 +2117,7 @@ impl WarpAgentPageView {
         let window_id = ctx.window_id();
         ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
             toast_stack.add_ephemeral_toast(
-                DismissibleToast::error(message.to_string())
+                DismissibleToast::error(tr(message).into_owned())
                     .with_object_id(CHATGPT_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string()),
                 window_id,
                 ctx,
@@ -2183,7 +2178,7 @@ impl WarpAgentPageView {
         let window_id = ctx.window_id();
         ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
             toast_stack.add_ephemeral_toast(
-                DismissibleToast::success("SuperGrok subscription connected".to_string())
+                DismissibleToast::success(tr("SuperGrok subscription connected").into_owned())
                     .with_object_id(GROK_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string()),
                 window_id,
                 ctx,
@@ -2272,9 +2267,10 @@ impl WarpAgentPageView {
                         let window_id = ctx.window_id();
                         ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                             toast_stack.add_ephemeral_toast(
-                                DismissibleToast::error(format!(
-                                    "Couldn't connect SuperGrok: {err}"
-                                ))
+                                DismissibleToast::error(
+                                    tr("Couldn't connect SuperGrok: {err}")
+                                        .replace("{err}", &err.to_string()),
+                                )
                                 .with_object_id(GROK_OAUTH_CONNECT_TOAST_OBJECT_ID.to_string()),
                                 window_id,
                                 ctx,
@@ -3164,7 +3160,7 @@ impl TypedActionView for WarpAgentPageView {
                 let window_id = ctx.window_id();
                 crate::ToastStack::handle(ctx).update(ctx, |toast_stack, ctx| {
                     let toast = crate::view_components::DismissibleToast::default(
-                        "SuperGrok subscription disconnected".to_string(),
+                        tr("SuperGrok subscription disconnected").into_owned(),
                     );
                     toast_stack.add_ephemeral_toast(toast, window_id, ctx);
                 });
@@ -3236,7 +3232,7 @@ fn render_global_ai_toggle(
             Container::new(
                 ConstrainedBox::new(
                     Container::new(
-                        Text::new("Your organization disallows AI when the active pane contains content from a remote session", appearance.ui_font_family(), 12.)
+                        Text::new(tr("Your organization disallows AI when the active pane contains content from a remote session"), appearance.ui_font_family(), 12.)
                             .with_color(appearance.theme().ui_warning_color())
                             .finish()
                     )
@@ -3260,7 +3256,7 @@ fn render_global_ai_toggle(
                 .with_child(
                     Container::new(
                         Text::new_inline(
-                            "To use AI features, please create an account.",
+                            tr("To use AI features, please create an account."),
                             appearance.ui_font_family(),
                             14.,
                         )
@@ -3291,7 +3287,7 @@ fn render_global_ai_toggle(
                                 }),
                                 ..Default::default()
                             })
-                            .with_text_label("Sign up".to_owned())
+                            .with_text_label(tr("Sign up").into_owned())
                             .build()
                             .on_click(move |ctx, _, _| {
                                 ctx.dispatch_typed_action(WarpAgentPageAction::SignupAnonymousUser);
@@ -3402,7 +3398,7 @@ impl SettingsWidget for NextCommandWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "active ai a.i. next command suggestions"
+        "active ai a.i. next command suggestions 主动建议 下一条命令"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -3448,7 +3444,7 @@ impl SettingsWidget for PromptSuggestionsWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "active ai a.i. prompt suggestions"
+        "active ai a.i. prompt suggestions 主动建议 提示词建议"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -3493,7 +3489,7 @@ impl SettingsWidget for SuggestedCodeBannersWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "active ai a.i. code diffs suggested banners"
+        "active ai a.i. code diffs suggested banners 主动建议 代码建议横幅"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -3538,7 +3534,7 @@ impl SettingsWidget for NaturalLanguageAutosuggestionsWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "active ai a.i. natural language autosuggestions passive"
+        "active ai a.i. natural language autosuggestions passive 主动建议 自然语言自动建议"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -3592,7 +3588,7 @@ impl SettingsWidget for SharedBlockTitleGenerationWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "active ai a.i. shared block title generation"
+        "active ai a.i. shared block title generation 主动建议 生成共享命令块标题"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -3637,7 +3633,8 @@ impl SettingsWidget for GitOperationsAutogenWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "active ai a.i. unit tests commit pull request pr git code review autogen generate"
+        "active ai a.i. unit tests commit pull request pr git code review autogen generate \
+         主动建议 生成提交说明 拉取请求"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -3682,7 +3679,8 @@ impl SettingsWidget for NaturalLanguageDetectionWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "oz agent ai natural language detection autodetection prompt terminal command denylist permissions"
+        "oz agent ai natural language detection autodetection prompt terminal command denylist permissions \
+         自然语言检测 自动识别 智能体提示词 终端命令 自然语言检测排除列表"
     }
 
     fn render(
@@ -3713,7 +3711,7 @@ impl SettingsWidget for ShowInputHintTextWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "oz agent ai input show hint text"
+        "oz agent ai input show hint text 显示输入提示文本"
     }
 
     fn render(
@@ -3744,7 +3742,7 @@ impl SettingsWidget for AiCommandSearchHashTriggerWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "# hash pound trigger ai command search shorthand shell comment"
+        "# hash pound trigger ai command search shorthand shell comment 触发 AI 命令搜索"
     }
 
     fn render(
@@ -3775,7 +3773,7 @@ impl SettingsWidget for ShowAgentTipsWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "oz agent ai show agent tips"
+        "oz agent ai show agent tips 显示智能体提示"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {
@@ -3810,7 +3808,7 @@ impl SettingsWidget for IncludeAgentCommandsInHistoryWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "oz agent ai include agent-executed commands in history shell"
+        "oz agent ai include agent-executed commands in history shell 将智能体执行的命令记入历史记录"
     }
 
     fn render(
@@ -3842,7 +3840,7 @@ impl SettingsWidget for AutoApproveBypassesCommandDenylistWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "oz agent ai auto-approve fast forward bypass denylist permissions"
+        "oz agent ai auto-approve fast forward bypass denylist permissions 允许自动批准绕过命令拒绝列表 快进"
     }
 
     fn render(
@@ -3879,7 +3877,8 @@ impl SettingsWidget for PromptSubmissionModeWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "oz agent ai default prompt submission mode queue interrupt steer next turn auto-queue long-running long running lrc"
+        "oz agent ai default prompt submission mode queue interrupt steer next turn auto-queue long-running long running lrc \
+         输入内容的默认提交模式 长时命令 排队 中断"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {
@@ -3978,16 +3977,13 @@ impl NaturalLanguageDetectionWidget {
         let mut section = Flex::column();
 
         if FeatureFlag::AgentView.is_enabled() {
-            static AUTODETECTION_DESCRIPTION_FRAGMENTS: LazyLock<Vec<FormattedTextFragment>> =
-                LazyLock::new(|| {
-                    vec![
-                        FormattedTextFragment::plain_text("Encountered an incorrect detection? "),
-                        FormattedTextFragment::hyperlink(
-                            "Let us know",
-                            "https://form.typeform.com/to/offrTIpq",
-                        ),
-                    ]
-                });
+            let fragments = vec![
+                FormattedTextFragment::plain_text(tr("Encountered an incorrect detection? ")),
+                FormattedTextFragment::hyperlink(
+                    tr("Let us know"),
+                    "https://form.typeform.com/to/offrTIpq",
+                ),
+            ];
 
             section.add_children([
                 render_ai_setting_toggle::<NLDInTerminalEnabled>(
@@ -4010,9 +4006,7 @@ impl NaturalLanguageDetectionWidget {
                 ),
                 Container::new(
                     FormattedTextElement::new(
-                        FormattedText::new([FormattedTextLine::Line(
-                            (*AUTODETECTION_DESCRIPTION_FRAGMENTS).clone(),
-                        )]),
+                        FormattedText::new([FormattedTextLine::Line(fragments)]),
                         CONTENT_FONT_SIZE,
                         appearance.ui_font_family(),
                         appearance.ui_font_family(),
@@ -4031,22 +4025,18 @@ impl NaturalLanguageDetectionWidget {
                 .finish(),
             ])
         } else {
-            static NATURAL_LANGUAGE_DETECTION_DESCRIPTION_FRAGMENTS: LazyLock<
-                Vec<FormattedTextFragment>,
-            > = LazyLock::new(|| {
-                vec![
-                    FormattedTextFragment::plain_text(
-                        "Enabling natural language detection will detect when natural language is written in the terminal input, and then automatically switch to Agent Mode for AI queries.",
-                    ),
-                    FormattedTextFragment::plain_text(
-                        " Encountered an incorrect input detection? ",
-                    ),
-                    FormattedTextFragment::hyperlink(
-                        "Let us know",
-                        "https://form.typeform.com/to/offrTIpq",
-                    ),
-                ]
-            });
+            let fragments = vec![
+                FormattedTextFragment::plain_text(tr(
+                    "Enabling natural language detection will detect when natural language is written in the terminal input, and then automatically switch to Agent Mode for AI queries.",
+                )),
+                FormattedTextFragment::plain_text(tr(
+                    " Encountered an incorrect input detection? ",
+                )),
+                FormattedTextFragment::hyperlink(
+                    tr("Let us know"),
+                    "https://form.typeform.com/to/offrTIpq",
+                ),
+            ];
 
             section.add_children([
                 render_ai_setting_toggle::<AIAutoDetectionEnabled>(
@@ -4060,9 +4050,7 @@ impl NaturalLanguageDetectionWidget {
                 ),
                 Container::new(
                     FormattedTextElement::new(
-                        FormattedText::new([FormattedTextLine::Line(
-                            (*NATURAL_LANGUAGE_DETECTION_DESCRIPTION_FRAGMENTS).clone(),
-                        )]),
+                        FormattedText::new([FormattedTextLine::Line(fragments)]),
                         CONTENT_FONT_SIZE,
                         appearance.ui_font_family(),
                         appearance.ui_font_family(),
@@ -4129,11 +4117,11 @@ impl VoiceWidget {
         ));
 
         let voice_input_description_text_fragments = vec![
-            FormattedTextFragment::plain_text(
+            FormattedTextFragment::plain_text(tr(
                 "Voice input allows you to control Warp by speaking directly to your terminal (powered by ",
-            ),
+            )),
             FormattedTextFragment::hyperlink("Wispr Flow", WISPR_FLOW_URL),
-            FormattedTextFragment::plain_text(")."),
+            FormattedTextFragment::plain_text(tr(").")),
         ];
 
         let voice_input_description = FormattedTextElement::new(
@@ -4198,7 +4186,8 @@ impl SettingsWidget for VoiceWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "voice agent oz ai a.i. speech input natural language talk english spanish french german estonian finnish"
+        "voice agent oz ai a.i. speech input natural language talk english spanish french german estonian finnish \
+         语音输入 按键 语音语言 转写"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -4317,7 +4306,8 @@ impl SettingsWidget for ShowOzUpdatesInZeroStateWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "other oz updates zero state empty changelog new conversation agent what's new"
+        "other oz updates zero state empty changelog new conversation agent what's new \
+         在新会话中显示 Warp 智能体更新日志"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {
@@ -4353,7 +4343,7 @@ impl SettingsWidget for UseAgentFooterWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "other use agent footer full terminal use long running commands"
+        "other use agent footer full terminal use long running commands 显示 使用智能体 页脚 长时命令"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {
@@ -4397,7 +4387,7 @@ impl SettingsWidget for AgentToolbarLayoutEditorWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "other agent toolbar layout chip chips rearrange re-arrange"
+        "other agent toolbar layout chip chips rearrange re-arrange 智能体工具栏布局"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -4425,7 +4415,7 @@ impl SettingsWidget for ShowConversationHistoryWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "other conversation history tools panel collapse expand hide"
+        "other conversation history tools panel collapse expand hide 在工具面板中显示会话历史记录"
     }
 
     fn render(
@@ -4455,7 +4445,7 @@ impl SettingsWidget for ThinkingDisplayModeWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "other agent thinking display reasoning collapse never show expanded"
+        "other agent thinking display reasoning collapse never show expanded 智能体思考过程显示 推理 折叠"
     }
 
     fn render(
@@ -4489,7 +4479,7 @@ impl SettingsWidget for OrchestrationMessageDisplayModeWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "other orchestration messages child agents collapse expand hide display"
+        "other orchestration messages child agents collapse expand hide display 编排消息显示 子智能体 折叠"
     }
 
     fn render(
@@ -4528,7 +4518,8 @@ impl SettingsWidget for ConversationLayoutPreferenceWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "other preferred layout opening existing agent conversations new tab split pane"
+        "other preferred layout opening existing agent conversations new tab split pane \
+         打开已有智能体会话时的首选布局 新建标签页 拆分窗格"
     }
 
     fn render(
@@ -4602,7 +4593,7 @@ impl SettingsWidget for AgentAttributionWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "agent attribution commit pull request co-author author credit oz warp"
+        "agent attribution commit pull request co-author author credit oz warp 启用智能体归属 提交 拉取请求"
     }
 
     fn render(
@@ -4629,7 +4620,7 @@ impl SettingsWidget for AgentAttributionWidget {
                 .switch(self.toggle.clone())
                 .check(state.is_enabled)
                 .with_tooltip(TooltipConfig {
-                    text: "This option is enforced by your organization's settings and cannot be customized.".to_string(),
+                    text: tr("This option is enforced by your organization's settings and cannot be customized.").into_owned(),
                     styles: ui_builder.default_tool_tip_styles(),
                 })
                 .disable()
@@ -4691,7 +4682,7 @@ impl SettingsWidget for CloudAgentComputerUseWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "oz cloud agent computer use orchestration multi-agent"
+        "oz cloud agent computer use orchestration multi-agent 云智能体使用计算机"
     }
 
     fn render(
@@ -4725,7 +4716,7 @@ impl SettingsWidget for CloudAgentComputerUseWidget {
                 .switch(self.toggle.clone())
                 .check(is_checked)
                 .with_tooltip(TooltipConfig {
-                    text: "This option is enforced by your organization's settings and cannot be customized.".to_string(),
+                    text: tr("This option is enforced by your organization's settings and cannot be customized.").into_owned(),
                     styles: ui_builder.default_tool_tip_styles(),
                 })
                 .disable()
@@ -4785,7 +4776,7 @@ impl SettingsWidget for CloudHandoffWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "cloud handoff move to cloud local"
+        "cloud handoff move to cloud local 云端交接"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {
@@ -4823,7 +4814,7 @@ impl SettingsWidget for CloudHandoffWidget {
             let mut builder = ui_builder.switch(self.handoff_toggle.clone()).check(false);
             if !tooltip_text.is_empty() {
                 builder = builder.with_tooltip(TooltipConfig {
-                    text: tooltip_text.to_string(),
+                    text: tr(tooltip_text).into_owned(),
                     styles: ui_builder.default_tool_tip_styles(),
                 });
             }
@@ -4873,7 +4864,7 @@ impl SettingsWidget for AutoHandoffOnSleepWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "cloud handoff auto sleep before macos"
+        "cloud handoff auto sleep before macos 睡眠前自动交接 云端交接"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -4936,7 +4927,7 @@ impl SettingsWidget for AmpersandHandoffWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "cloud handoff ampersand & trigger compose"
+        "cloud handoff ampersand & trigger compose 触发云端交接"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -5324,9 +5315,9 @@ impl ApiKeysWidget {
     ) -> Box<dyn Element> {
         let provider_name = provider.display_name();
         let tooltip_text = FormattedText::new([FormattedTextLine::Line(vec![
-            FormattedTextFragment::plain_text(format!(
+            FormattedTextFragment::plain_text(tr(
                 "Your organization has provided an API key for {provider_name}. A key entered here takes precedence for {provider_name} requests."
-            )),
+            ).replace("{provider_name}", provider_name)),
         ])]);
         let tooltip_background = appearance.theme().tooltip_background();
         let icon_color = appearance.theme().active_ui_text_color();
@@ -5439,7 +5430,11 @@ impl ApiKeysWidget {
         for provider_editor in &self.provider_api_key_editors {
             column.add_child(self.render_api_key_input(
                 appearance,
-                format!("{} API key", provider_editor.provider.display_name()),
+                format!(
+                    "{} {}",
+                    provider_editor.provider.display_name(),
+                    tr("API key")
+                ),
                 provider_editor.provider,
                 provider_editor.team_key_info_tooltip.clone(),
                 provider_editor.editor.clone(),
@@ -5466,23 +5461,23 @@ impl ApiKeysWidget {
         };
 
         if show_provider_keys {
-            add_paragraph(vec![FormattedTextFragment::plain_text(
+            add_paragraph(vec![FormattedTextFragment::plain_text(tr(
                 "Use your own API keys from model providers for Warp Agent. API keys are used to make requests to your chosen model provider. Using auto models or models you do not have available API keys for will consume Warp credits.",
-            )]);
+            ))]);
         }
 
         if show_custom_endpoints {
-            add_paragraph(vec![FormattedTextFragment::plain_text(
+            add_paragraph(vec![FormattedTextFragment::plain_text(tr(
                 "Add custom endpoints to use third-party models. Custom endpoints must support OpenAI Chat Completions, OpenAI Responses, or Anthropic Messages.",
-            )]);
+            ))]);
         }
 
         if show_provider_keys || show_custom_endpoints {
-            add_paragraph(vec![FormattedTextFragment::plain_text(
+            add_paragraph(vec![FormattedTextFragment::plain_text(tr(
                 "API keys added here are stored only on this device, not on Warp's servers.",
-            )]);
+            ))]);
             add_paragraph(vec![FormattedTextFragment::hyperlink(
-                "Learn more",
+                tr("Learn more"),
                 CUSTOM_INFERENCE_LEARN_MORE_URL,
             )]);
         }
@@ -5585,9 +5580,13 @@ impl ApiKeysWidget {
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_spacing(4.)
             .with_child(
-                Text::new_inline("Use your", appearance.ui_font_family(), CONTENT_FONT_SIZE)
-                    .with_color(text_color.into())
-                    .finish(),
+                Text::new_inline(
+                    tr("Use your"),
+                    appearance.ui_font_family(),
+                    CONTENT_FONT_SIZE,
+                )
+                .with_color(text_color.into())
+                .finish(),
             )
             .with_child(
                 ConstrainedBox::new(Icon::XLogo.to_warpui_icon(text_color).finish())
@@ -5597,7 +5596,7 @@ impl ApiKeysWidget {
             )
             .with_child(
                 Text::new_inline(
-                    "Premium or SuperGrok plan",
+                    tr("Premium or SuperGrok plan"),
                     appearance.ui_font_family(),
                     CONTENT_FONT_SIZE,
                 )
@@ -5623,7 +5622,7 @@ impl ApiKeysWidget {
 
         let description = Container::new(
             Text::new(
-                "Connect your SuperGrok plan to use Grok models in the Warp Agent through your xAI account.",
+                tr("Connect your SuperGrok plan to use Grok models in the Warp Agent through your xAI account."),
                 appearance.ui_font_family(),
                 CONTENT_FONT_SIZE,
             )
@@ -5641,12 +5640,11 @@ impl ApiKeysWidget {
 
         if let Some(tokens) = grok_tokens {
             let connected_text = match tokens.connected_at.map(DateTime::<Local>::from) {
-                Some(connected_at) => format!(
-                    "Connected on {}.",
-                    connected_at.format("%m/%d/%Y at %-I:%M%P")
-                ),
+                Some(connected_at) => connected_at
+                    .format(&tr("Connected on %m/%d/%Y at %-I:%M%P."))
+                    .to_string(),
                 // Tokens stored before the connection time was tracked.
-                None => "Connected.".to_string(),
+                None => tr("Connected.").into_owned(),
             };
             let check = ConstrainedBox::new(
                 Icon::Check
@@ -5693,9 +5691,13 @@ impl ApiKeysWidget {
             .with_cross_axis_alignment(CrossAxisAlignment::Center)
             .with_spacing(4.)
             .with_child(
-                Text::new_inline("Use your", appearance.ui_font_family(), CONTENT_FONT_SIZE)
-                    .with_color(text_color.into())
-                    .finish(),
+                Text::new_inline(
+                    tr("Use your"),
+                    appearance.ui_font_family(),
+                    CONTENT_FONT_SIZE,
+                )
+                .with_color(text_color.into())
+                .finish(),
             )
             .with_child(
                 ConstrainedBox::new(Icon::OpenAILogo.to_warpui_icon(text_color).finish())
@@ -5705,7 +5707,7 @@ impl ApiKeysWidget {
             )
             .with_child(
                 Text::new_inline(
-                    "OpenAI ChatGPT plan",
+                    tr("OpenAI ChatGPT plan"),
                     appearance.ui_font_family(),
                     CONTENT_FONT_SIZE,
                 )
@@ -5735,7 +5737,7 @@ impl ApiKeysWidget {
 
         let description = Container::new(
             Text::new(
-                "Connect your ChatGPT plan to use OpenAI models in the Warp Agent through your OpenAI account.",
+                tr("Connect your ChatGPT plan to use OpenAI models in the Warp Agent through your OpenAI account."),
                 appearance.ui_font_family(),
                 CONTENT_FONT_SIZE,
             )
@@ -5753,17 +5755,18 @@ impl ApiKeysWidget {
 
         if let Some(connection) = chatgpt_connection {
             let connected_at = DateTime::<Local>::from(connection.connected_at);
-            let account = connection
-                .email
-                .as_deref()
-                .map(|email| format!(" as {email}"))
-                .unwrap_or_default();
-            let mut connected_text = format!(
-                "Connected{account} on {}.",
-                connected_at.format("%m/%d/%Y at %-I:%M%P")
-            );
+            let mut connected_text = if let Some(email) = &connection.email {
+                connected_at
+                    .format(&tr("Connected as {email} on %m/%d/%Y at %-I:%M%P."))
+                    .to_string()
+                    .replace("{email}", email)
+            } else {
+                connected_at
+                    .format(&tr("Connected on %m/%d/%Y at %-I:%M%P."))
+                    .to_string()
+            };
             if !connection.token_sharing_active {
-                connected_text.push_str(" Reconnect to use your plan for requests.");
+                connected_text.push_str(&tr(" Reconnect to use your plan for requests."));
             }
             let check = ConstrainedBox::new(
                 Icon::Check
@@ -5915,7 +5918,8 @@ impl SettingsWidget for ApiKeysWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "api keys bring your own byo openai anthropic google claude gemini gpt custom inference endpoint grok supergrok xai chatgpt subscription plan"
+        "api keys bring your own byo openai anthropic google claude gemini gpt custom inference endpoint grok supergrok xai chatgpt subscription plan \
+         密钥 自定义推理 自定义端点 自定义模型 订阅 套餐 额度"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -5972,7 +5976,7 @@ impl SettingsWidget for ApiKeysWidget {
                 column.add_child(
                     Container::new(
                         Text::new_inline(
-                            "Custom endpoints",
+                            tr("Custom endpoints"),
                             appearance.ui_font_family(),
                             CONTENT_FONT_SIZE,
                         )
@@ -6065,10 +6069,13 @@ impl SettingsWidget for ApiKeysWidget {
             {
                 if team.billing_metadata.customer_type == CustomerType::Enterprise {
                     vec![
-                        FormattedTextFragment::hyperlink("Contact sales", "mailto:sales@warp.dev"),
-                        FormattedTextFragment::plain_text(
-                            " to enable bringing your own API keys on your Enterprise plan.",
+                        FormattedTextFragment::hyperlink(
+                            tr("Contact sales"),
+                            "mailto:sales@warp.dev",
                         ),
+                        FormattedTextFragment::plain_text(tr(
+                            " to enable bringing your own API keys on your Enterprise plan.",
+                        )),
                     ]
                 } else {
                     let current_user_email = auth_state.user_email().unwrap_or_default();
@@ -6077,15 +6084,15 @@ impl SettingsWidget for ApiKeysWidget {
                     if has_admin_permissions {
                         vec![
                             FormattedTextFragment::hyperlink(
-                                "Upgrade to the Build plan",
+                                tr("Upgrade to the Build plan"),
                                 upgrade_url,
                             ),
-                            FormattedTextFragment::plain_text(" to use your own API keys."),
+                            FormattedTextFragment::plain_text(tr(" to use your own API keys.")),
                         ]
                     } else {
-                        vec![FormattedTextFragment::plain_text(
+                        vec![FormattedTextFragment::plain_text(tr(
                             "Ask your team's admin to upgrade to the Build plan to use your own API keys.",
-                        )]
+                        ))]
                     }
                 }
             } else if FeatureFlag::SoloUserByok.is_enabled()
@@ -6093,17 +6100,17 @@ impl SettingsWidget for ApiKeysWidget {
             {
                 vec![
                     FormattedTextFragment::hyperlink_action(
-                        "Create an account",
+                        tr("Create an account"),
                         WarpAgentPageAction::SignupAnonymousUser,
                     ),
-                    FormattedTextFragment::plain_text(" to use your own API keys."),
+                    FormattedTextFragment::plain_text(tr(" to use your own API keys.")),
                 ]
             } else {
                 let user_id = auth_state.user_id().unwrap_or_default();
                 let upgrade_url = UserWorkspaces::upgrade_link(user_id);
                 vec![
-                    FormattedTextFragment::hyperlink("Upgrade to the Build plan", upgrade_url),
-                    FormattedTextFragment::plain_text(" to use your own API keys."),
+                    FormattedTextFragment::hyperlink(tr("Upgrade to the Build plan"), upgrade_url),
+                    FormattedTextFragment::plain_text(tr(" to use your own API keys.")),
                 ]
             };
 
@@ -6407,7 +6414,7 @@ impl AwsBedrockWidget {
                 ..Default::default()
             };
 
-            let label = Text::new_inline(label, appearance.ui_font_family(), CONTENT_FONT_SIZE)
+            let label = Text::new_inline(tr(label), appearance.ui_font_family(), CONTENT_FONT_SIZE)
                 .with_color(styles::header_font_color(is_enabled, app).into())
                 .finish();
 
@@ -6452,16 +6459,24 @@ impl AwsBedrockWidget {
                 .with_cross_axis_alignment(CrossAxisAlignment::Start)
                 .with_spacing(4.)
                 .with_child(
-                    Text::new_inline(title_text, appearance.ui_font_family(), CONTENT_FONT_SIZE)
-                        .with_style(Properties::default().weight(Weight::Semibold))
-                        .with_color(title_color.into())
-                        .finish(),
+                    Text::new_inline(
+                        tr(&title_text).into_owned(),
+                        appearance.ui_font_family(),
+                        CONTENT_FONT_SIZE,
+                    )
+                    .with_style(Properties::default().weight(Weight::Semibold))
+                    .with_color(title_color.into())
+                    .finish(),
                 )
                 .with_child(
-                    Text::new(detail_text, appearance.ui_font_family(), CONTENT_FONT_SIZE)
-                        .with_color(detail_color.into())
-                        .soft_wrap(true)
-                        .finish(),
+                    Text::new(
+                        tr(&detail_text).into_owned(),
+                        appearance.ui_font_family(),
+                        CONTENT_FONT_SIZE,
+                    )
+                    .with_color(detail_color.into())
+                    .soft_wrap(true)
+                    .finish(),
                 );
 
             Container::new(
@@ -6547,7 +6562,7 @@ impl SettingsWidget for AwsBedrockWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "aws bedrock amazon credentials login command profile auto refresh"
+        "aws bedrock amazon credentials login command profile auto refresh 凭据 登录命令 配置档案 刷新"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -6742,16 +6757,24 @@ impl GeminiEnterpriseWidget {
             .with_cross_axis_alignment(CrossAxisAlignment::Start)
             .with_spacing(4.)
             .with_child(
-                Text::new_inline(title_text, appearance.ui_font_family(), CONTENT_FONT_SIZE)
-                    .with_style(Properties::default().weight(Weight::Semibold))
-                    .with_color(title_color.into())
-                    .finish(),
+                Text::new_inline(
+                    tr(&title_text).into_owned(),
+                    appearance.ui_font_family(),
+                    CONTENT_FONT_SIZE,
+                )
+                .with_style(Properties::default().weight(Weight::Semibold))
+                .with_color(title_color.into())
+                .finish(),
             )
             .with_child(
-                Text::new(detail_text, appearance.ui_font_family(), CONTENT_FONT_SIZE)
-                    .with_color(detail_color.into())
-                    .soft_wrap(true)
-                    .finish(),
+                Text::new(
+                    tr(&detail_text).into_owned(),
+                    appearance.ui_font_family(),
+                    CONTENT_FONT_SIZE,
+                )
+                .with_color(detail_color.into())
+                .soft_wrap(true)
+                .finish(),
             );
 
         let row = Flex::row()
@@ -6785,7 +6808,7 @@ impl SettingsWidget for GeminiEnterpriseWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "gemini enterprise geap google vertex credentials refresh"
+        "gemini enterprise geap google vertex credentials refresh 凭据 刷新"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -6830,7 +6853,7 @@ impl SettingsWidget for AddCustomRouterWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "add new custom model router create"
+        "add new custom model router create 添加自定义路由"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {
@@ -6856,7 +6879,7 @@ impl SettingsWidget for CustomModelRoutersWidget {
     type View = WarpAgentPageView;
 
     fn search_terms(&self) -> &str {
-        "custom model router complexity prompt auto model routing"
+        "custom model router complexity prompt auto model routing 自定义路由 模型路由"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {

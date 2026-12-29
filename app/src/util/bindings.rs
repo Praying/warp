@@ -16,6 +16,7 @@ use warpui::keymap::{
 use warpui::platform::OperatingSystem;
 use warpui::{Action, AppContext, SingletonEntity};
 
+use crate::i18n::tr;
 use crate::keyboard::{UserDefinedKeybinding, remove_custom_keybinding, write_custom_keybinding};
 use crate::settings_view::keybindings::{KeybindingChangedEvent, KeybindingChangedNotifier};
 
@@ -646,10 +647,9 @@ pub fn filter_bindings_including_keystroke<'a>(
                     None
                 };
 
-                let fuzzy_search_result = match_indices_case_insensitive(
-                    binding.description.in_context(description_for),
-                    search_term,
-                );
+                let description = binding.description.in_context(description_for);
+                let fuzzy_search_result = match_indices_case_insensitive(description, search_term)
+                    .or_else(|| match_indices_case_insensitive(&tr(description), search_term));
 
                 match (keystroke_search_score, fuzzy_search_result) {
                     // If keystroke matched, don't include fuzzy search highlights.

@@ -58,6 +58,7 @@ use crate::editor::{
     SingleLineEditorOptions, TextOptions,
 };
 use crate::gpu_state::{GPUState, GPUStateEvent};
+use crate::i18n::tr;
 use crate::root_view::QuakeModePinPosition;
 use crate::search::command_search::settings::{
     CommandSearchSettings, ShowGlobalWorkflowsInUniversalSearch,
@@ -890,9 +891,11 @@ fn block_maximum_rows_description() -> String {
         "1 million"
     };
 
-    format!(
-        "Setting the limit above 100k lines may impact performance. Maximum rows supported is {max_rows}."
+    tr(
+        "Setting the limit above 100k lines may impact performance. Maximum rows supported is \
+         {max_rows}.",
     )
+    .replace("{max_rows}", &tr(max_rows))
 }
 
 fn to_string(b: bool) -> String {
@@ -3753,7 +3756,7 @@ impl FeaturesPageView {
                 let tab_configs = WarpConfig::as_ref(ctx).tab_configs().to_vec();
                 for config in &tab_configs {
                     if let Some(path) = &config.source_path {
-                        items.push(DropdownItem::new(
+                        items.push(DropdownItem::new_verbatim(
                             config.name.clone(),
                             FeaturesPageAction::SetDefaultTabConfig(
                                 path.to_string_lossy().into_owned(),
@@ -3888,7 +3891,7 @@ impl FeaturesPageView {
                         .with_child(
                             Container::new(
                                 Text::new_inline(
-                                    "Width %",
+                                    tr("Width %"),
                                     appearance.ui_font_family(),
                                     appearance.ui_font_size(),
                                 )
@@ -3926,7 +3929,7 @@ impl FeaturesPageView {
                         .with_child(
                             Container::new(
                                 Text::new_inline(
-                                    "Height %",
+                                    tr("Height %"),
                                     appearance.ui_font_family(),
                                     appearance.ui_font_size(),
                                 )
@@ -4004,7 +4007,7 @@ impl FeaturesPageView {
                 .with_child(
                     appearance
                         .ui_builder()
-                        .span("Autohides on loss of keyboard focus")
+                        .span(tr("Autohides on loss of keyboard focus"))
                         .build()
                         .with_margin_left(5.)
                         .finish(),
@@ -4100,7 +4103,7 @@ impl FeaturesPageView {
                 Container::new(
                     Align::new(
                         Text::new_inline(
-                            "When a command takes longer than",
+                            tr("When a command takes longer than"),
                             appearance.ui_font_family(),
                             font_size,
                         )
@@ -4136,7 +4139,7 @@ impl FeaturesPageView {
                 Container::new(
                     Align::new(
                         Text::new_inline(
-                            "seconds to complete",
+                            tr("seconds to complete"),
                             appearance.ui_font_family(),
                             font_size,
                         )
@@ -4158,7 +4161,7 @@ impl FeaturesPageView {
         mouse_state: Arc<Mutex<MouseState>>,
         appearance: &Appearance,
     ) -> Box<dyn Element> {
-        let text = text.to_string();
+        let text = tr(text).into_owned();
         let font_size = appearance.ui_font_size() - 2.;
         let font_color = if is_enabled {
             appearance.theme().active_ui_text_color()
@@ -4218,7 +4221,7 @@ impl FeaturesPageView {
                     Shrinkable::new(
                         2.,
                         Align::new(
-                            Text::new_inline("Keybinding", appearance.ui_font_family(), 13.)
+                            Text::new_inline(tr("Keybinding"), appearance.ui_font_family(), 13.)
                                 .with_color(appearance.theme().active_ui_text_color().into())
                                 .finish(),
                         )
@@ -4239,7 +4242,7 @@ impl FeaturesPageView {
                         } else {
                             appearance
                                 .ui_builder()
-                                .paragraph("Click to set global hotkey".to_string())
+                                .paragraph(tr("Click to set global hotkey"))
                                 .build()
                                 .finish()
                         })
@@ -4294,7 +4297,7 @@ impl FeaturesPageView {
                 padding: Some(Coords::default().right(10.)),
                 ..Default::default()
             })
-            .with_text_label("Cancel".to_string())
+            .with_text_label(tr("Cancel").into_owned())
             .build()
             .on_click(move |ctx, _, _| {
                 ctx.dispatch_typed_action(cancel_action.clone());
@@ -4306,7 +4309,7 @@ impl FeaturesPageView {
             appearance
                 .ui_builder()
                 .button(ButtonVariant::Text, save_button_mouse_state)
-                .with_text_label("Save".to_string())
+                .with_text_label(tr("Save").into_owned())
                 .build()
                 .on_click(move |ctx, _, _| {
                     ctx.dispatch_typed_action(save_action.clone());
@@ -4330,7 +4333,7 @@ impl FeaturesPageView {
                                 2.,
                                 Align::new(
                                     Text::new_inline(
-                                        "Press new keyboard shortcut",
+                                        tr("Press new keyboard shortcut"),
                                         appearance.ui_font_family(),
                                         13.,
                                     )
@@ -4381,7 +4384,7 @@ impl FeaturesPageView {
                 }
 
                 Container::new(
-                    Text::new_inline("Change keybinding", appearance.ui_font_family(), 12.)
+                    Text::new_inline(tr("Change keybinding"), appearance.ui_font_family(), 12.)
                         .with_color(button_color)
                         .finish(),
                 )
@@ -4585,7 +4588,7 @@ impl SettingsWidget for NativeRedirectWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "link open desktop native redirect url intent deep link deeplink"
+        "link open desktop native redirect url intent deep link deeplink 在桌面应用中打开链接"
     }
 
     fn render(
@@ -4645,7 +4648,7 @@ impl SettingsWidget for SessionRestorationWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "restore session window tab pane startup"
+        "restore session window tab pane startup 启动时恢复窗口 标签页 窗格 会话恢复"
     }
 
     fn render(
@@ -4692,7 +4695,7 @@ impl SettingsWidget for SessionRestorationWidget {
 
         if app.is_wayland() {
             let message = Text::new_inline(
-                "Window positions won't be restored on Wayland. ",
+                tr("Window positions won't be restored on Wayland. "),
                 appearance.ui_font_family(),
                 CONTENT_FONT_SIZE,
             )
@@ -4701,7 +4704,7 @@ impl SettingsWidget for SessionRestorationWidget {
 
             let link = ui_builder
                 .link(
-                    "See docs.".to_owned(),
+                    tr("See docs.").into_owned(),
                     Some("https://docs.warp.dev/terminal/sessions/session-restoration".to_owned()),
                     None,
                     self.docs_link.clone(),
@@ -4740,7 +4743,7 @@ impl SettingsWidget for SnackbarHeaderWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "sticky command block header snackbar"
+        "sticky command block header snackbar 显示固定命令头 命令块 标题"
     }
 
     fn render(
@@ -4793,7 +4796,7 @@ impl SettingsWidget for LinkTooltipWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "link tooltip click open"
+        "link tooltip click open 点击链接时显示提示"
     }
 
     fn render(
@@ -4839,7 +4842,7 @@ impl SettingsWidget for QuitWarningModalWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "warning popup modal dialog quit logout log out close"
+        "warning popup modal dialog quit logout log out close 退出 登出前显示警告"
     }
 
     fn render(
@@ -4886,7 +4889,7 @@ impl SettingsWidget for LoginItemWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "login item startup start mac windows app restart automatic"
+        "login item startup start mac windows app restart automatic 登录时启动 开机自启"
     }
 
     fn render(
@@ -4937,7 +4940,7 @@ impl SettingsWidget for QuitWhenAllWindowsClosedWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "quit all windows closed"
+        "quit all windows closed 所有窗口关闭后退出"
     }
 
     fn render(
@@ -4984,7 +4987,7 @@ impl SettingsWidget for ShowChangelogWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "changelog updates"
+        "changelog updates 更新后显示更新日志提示"
     }
 
     fn render(
@@ -5031,7 +5034,7 @@ impl SettingsWidget for MouseScrollMultiplierWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "mouse scroll wheel multiplier lines"
+        "mouse scroll wheel multiplier lines 鼠标滚轮单次滚动行数 滚动速度"
     }
 
     fn render(
@@ -5069,7 +5072,7 @@ impl SettingsWidget for MouseScrollMultiplierWidget {
                 } else {
                     appearance
                         .ui_builder()
-                        .wrappable_text("Allowed Values: 1-20", true)
+                        .wrappable_text(tr("Allowed Values: 1-20"), true)
                         .with_style(UiComponentStyles {
                             font_color: Some(warp_core::ui::theme::Fill::error().into_solid()),
                             ..Default::default()
@@ -5117,7 +5120,7 @@ impl SettingsWidget for DefaultTerminalWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "warp default terminal application"
+        "warp default terminal application 默认终端"
     }
 
     fn render(
@@ -5130,7 +5133,7 @@ impl SettingsWidget for DefaultTerminalWidget {
         let default_terminal = DefaultTerminal::as_ref(app);
         if default_terminal.is_warp_default() {
             ui_builder
-                .wrappable_text("Warp is the default terminal", true)
+                .wrappable_text(tr("Warp is the default terminal"), true)
                 .with_style(UiComponentStyles {
                     font_color: Some(appearance.theme().disabled_ui_text_color().into()),
                     margin: Some(Coords::default().bottom(16.)),
@@ -5141,7 +5144,7 @@ impl SettingsWidget for DefaultTerminalWidget {
         } else {
             ui_builder
                 .link(
-                    "Make Warp the default terminal".to_string(),
+                    tr("Make Warp the default terminal").into_owned(),
                     None,
                     Some(Box::new(|ctx| {
                         ctx.dispatch_typed_action(FeaturesPageAction::MakeWarpDefaultTerminal);
@@ -5162,7 +5165,7 @@ impl SettingsWidget for BlockLimitWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "max block size lines maximum limit memory"
+        "max block size lines maximum limit memory 单个块的最大行数 命令块 上限"
     }
 
     fn render(
@@ -5223,7 +5226,7 @@ impl SettingsWidget for DesktopNotificationsWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "desktop notifications"
+        "desktop notifications 桌面通知 应用内智能体通知 提示音 通知时长"
     }
 
     fn render(
@@ -5356,7 +5359,7 @@ impl SettingsWidget for DesktopNotificationsWidget {
                     .with_cross_axis_alignment(CrossAxisAlignment::Center)
                     .with_child(
                         Text::new_inline(
-                            "Toast notifications stay visible for",
+                            tr("Toast notifications stay visible for"),
                             appearance.ui_font_family(),
                             font_size,
                         )
@@ -5385,7 +5388,7 @@ impl SettingsWidget for DesktopNotificationsWidget {
                         .finish(),
                     )
                     .with_child(
-                        Text::new_inline("seconds", appearance.ui_font_family(), font_size)
+                        Text::new_inline(tr("seconds"), appearance.ui_font_family(), font_size)
                             .with_color(font_color.into())
                             .finish(),
                     )
@@ -5408,7 +5411,7 @@ impl SettingsWidget for StartupShellWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "startup shell session"
+        "startup shell session 新会话的默认 Shell 启动 可执行文件路径"
     }
 
     fn render(
@@ -5447,7 +5450,7 @@ impl SettingsWidget for WorkingDirectoryWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "starting working directory pwd session"
+        "starting working directory pwd session 新会话的工作目录 主目录 自定义目录"
     }
 
     fn render(
@@ -5484,7 +5487,7 @@ impl SettingsWidget for UndoCloseWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "reopen restore recover closed tab session"
+        "reopen restore recover closed tab session 重新打开已关闭的会话 撤销关闭 保留时间"
     }
 
     fn render(
@@ -5506,7 +5509,7 @@ impl SettingsWidget for ConfirmCloseSharedSessionWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "warning popup modal dialog shared session close"
+        "warning popup modal dialog shared session close 关闭共享会话前确认"
     }
 
     fn render(
@@ -5554,7 +5557,7 @@ impl SettingsWidget for ExtraMetaKeysWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "extra meta key alt option"
+        "extra meta key alt option 左侧 右侧 修饰键"
     }
 
     fn render(
@@ -5630,7 +5633,7 @@ impl SettingsWidget for GlobalHotkeyWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "global hotkey quake mode keybinding quick terminal"
+        "global hotkey quake mode keybinding quick terminal 全局热键 全局快捷键 专用窗口"
     }
 
     fn render(
@@ -5652,12 +5655,12 @@ impl SettingsWidget for GlobalHotkeyWidget {
                 Flex::row()
                     .with_children([
                         ui_builder
-                            .span("Not supported on Wayland. ")
+                            .span(tr("Not supported on Wayland. "))
                             .build()
                             .finish(),
                         ui_builder
                             .link(
-                                "See docs.".to_owned(),
+                                tr("See docs.").into_owned(),
                                 Some(
                                     "https://docs.warp.dev/terminal/windows/global-hotkey"
                                         .to_owned(),
@@ -5775,7 +5778,7 @@ impl SettingsWidget for AutocompleteSymbolsWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "autocomplete autoclose symbol bracket quote parentheses braces"
+        "autocomplete autoclose symbol bracket quote parentheses braces 自动补全引号和括号"
     }
 
     fn render(
@@ -5821,7 +5824,7 @@ impl SettingsWidget for ErrorUnderliningWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "error underline editor"
+        "error underline editor 命令错误下划线"
     }
 
     fn render(
@@ -5867,7 +5870,7 @@ impl SettingsWidget for SyntaxHighlightingWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "syntax highlighting editor"
+        "syntax highlighting editor 命令语法高亮"
     }
 
     fn render(
@@ -5913,7 +5916,7 @@ impl SettingsWidget for CompletionsMenuWhileTypingWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "completions menu type typing"
+        "completions menu type typing 输入时打开补全菜单"
     }
 
     fn render(
@@ -5964,7 +5967,8 @@ impl SettingsWidget for WarpCompletionsWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "warp completions built-in shell command suggestions open completions menu as you type typing"
+        "warp completions built-in shell command suggestions open completions menu as you type \
+         typing 补全 输入时打开补全菜单"
     }
 
     fn render(
@@ -6045,7 +6049,7 @@ impl SettingsWidget for NativeShellCompletionsWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "native shell completions your shell command suggestions"
+        "native shell completions your shell command suggestions 原生 Shell 补全 命令补全"
     }
 
     fn render(
@@ -6061,9 +6065,13 @@ impl SettingsWidget for NativeShellCompletionsWidget {
 
         let description = if warp_on && as_you_type_on && native_on {
             let keystroke = &*view.completions_keystroke;
-            keystroke.is_empty().not().then_some(format!(
-                "Native shell completions aren't generated as you type; press {keystroke} to fetch them."
-            ))
+            keystroke.is_empty().not().then(|| {
+                tr(
+                    "Native shell completions aren't generated as you type; press {keystroke} to \
+                     fetch them.",
+                )
+                .replace("{keystroke}", keystroke)
+            })
         } else {
             None
         };
@@ -6105,7 +6113,7 @@ impl SettingsWidget for CommandCorrectionsWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "suggest command corrections"
+        "suggest command corrections 建议纠正后的命令 命令纠错"
     }
 
     fn render(
@@ -6151,7 +6159,7 @@ impl SettingsWidget for AliasExpansionWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "expand alias expansion"
+        "expand alias expansion 输入时展开别名"
     }
 
     fn render(
@@ -6198,7 +6206,7 @@ impl SettingsWidget for MiddleClickPasteWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "middle click paste clipboard"
+        "middle click paste clipboard 中键粘贴 剪贴板"
     }
 
     fn render(
@@ -6243,7 +6251,7 @@ impl SettingsWidget for RightClickBehaviorWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "right click behavior paste context menu shift"
+        "right click behavior paste context menu shift 右键 粘贴 上下文菜单 剪贴板"
     }
 
     fn render(
@@ -6294,7 +6302,7 @@ impl SettingsWidget for VimModeWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "vim mode keybindings"
+        "vim mode keybindings 模式 键位 编辑代码和命令 无名寄存器 系统剪贴板 状态栏"
     }
 
     fn render(
@@ -6403,7 +6411,7 @@ impl SettingsWidget for AtContextMenuInTerminalModeWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "@ at sign context menu terminal mode AI assistant"
+        "@ at sign context menu terminal mode AI assistant 终端模式 上下文菜单 智能体"
     }
 
     fn render(
@@ -6455,7 +6463,7 @@ impl SettingsWidget for SlashCommandsInTerminalModeWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "slash commands terminal mode input menu"
+        "slash commands terminal mode input menu 在终端模式下启用斜杠命令 输入菜单"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -6511,7 +6519,7 @@ impl SettingsWidget for OutlineCodebaseSymbolsForAtContextMenuWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "outline codebase symbols context menu code indexing"
+        "outline codebase symbols context menu code indexing 上下文菜单 提取代码库符号 索引"
     }
 
     fn render(
@@ -6563,7 +6571,7 @@ impl SettingsWidget for ShowTerminalInputMessageLineWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "terminal input message line bar agent"
+        "terminal input message line bar agent 显示终端输入消息行"
     }
 
     fn render(
@@ -6611,7 +6619,7 @@ impl SettingsWidget for PreserveInputFocusOnBlockSelectionWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "preserve input focus block selection navigate arrow keys"
+        "preserve input focus block selection navigate arrow keys 选择块时保持输入焦点"
     }
 
     fn render(
@@ -6659,7 +6667,7 @@ impl SettingsWidget for AutosuggestionKeybindingHintWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "autosuggestion keybinding hint"
+        "autosuggestion keybinding hint 显示自动建议快捷键提示"
     }
 
     fn render(
@@ -6714,7 +6722,7 @@ impl SettingsWidget for AutosuggestionIgnoreButtonWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "autosuggestion ignore button hide"
+        "autosuggestion ignore button hide 显示自动建议忽略按钮"
     }
 
     fn render(
@@ -6773,34 +6781,35 @@ impl TabKeyBehaviorWidget {
     ) -> Box<dyn Element> {
         let input_settings = InputSettings::as_ref(app);
         let other_keybinding_info = match *view.tab_behavior {
-            TabBehavior::Completions if view.autosuggestions_keystroke.is_empty() => {
+            TabBehavior::Completions => {
                 // If the "Accept autosuggestions" keybinding is unbound, the
                 // user can always still accept with right arrow.
-                Some("→ accepts autosuggestions.".into())
+                let keystroke = if view.autosuggestions_keystroke.is_empty() {
+                    "→"
+                } else {
+                    view.autosuggestions_keystroke.as_str()
+                };
+                Some(tr("{keystroke} accepts autosuggestions.").replace("{keystroke}", keystroke))
             }
-            TabBehavior::Completions => Some(format!(
-                "{} accepts autosuggestions.",
-                *view.autosuggestions_keystroke
-            )),
             TabBehavior::Autosuggestions
                 if *input_settings.completions_open_while_typing.value() =>
             {
                 if view.completions_keystroke.is_empty() {
-                    Some("Completions open as you type.".into())
+                    Some(tr("Completions open as you type.").into_owned())
                 } else {
-                    Some(format!(
-                        "Completions open as you type (or {}).",
-                        *view.completions_keystroke
-                    ))
+                    Some(
+                        tr("Completions open as you type (or {keystroke}).")
+                            .replace("{keystroke}", &view.completions_keystroke),
+                    )
                 }
             }
             TabBehavior::Autosuggestions if view.completions_keystroke.is_empty() => {
-                Some("Opening the completion menu is unbound.".into())
+                Some(tr("Opening the completion menu is unbound.").into_owned())
             }
-            TabBehavior::Autosuggestions => Some(format!(
-                "{} opens completion menu.",
-                *view.completions_keystroke
-            )),
+            TabBehavior::Autosuggestions => Some(
+                tr("{keystroke} opens completion menu.")
+                    .replace("{keystroke}", &view.completions_keystroke),
+            ),
             TabBehavior::UserDefined => None,
         };
         let other_keybinding_name = match *view.tab_behavior {
@@ -6844,7 +6853,8 @@ impl SettingsWidget for TabKeyBehaviorWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "completions autosuggestions tab keybinding arrow accept"
+        "completions autosuggestions tab keybinding arrow accept \
+         键行为 接受自动建议 补全菜单 快捷键"
     }
 
     fn render(
@@ -6858,7 +6868,7 @@ impl SettingsWidget for TabKeyBehaviorWidget {
             .with_child(
                 appearance
                     .ui_builder()
-                    .span("Tab key behavior")
+                    .span(tr("Tab key behavior"))
                     .with_style(UiComponentStyles {
                         font_size: Some(CONTENT_FONT_SIZE + 1.),
                         ..Default::default()
@@ -6902,7 +6912,7 @@ impl SettingsWidget for CtrlTabBehaviorWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "ctrl tab behavior pane switch session recent"
+        "ctrl tab behavior pane switch session recent ctrl+tab 行为 切换最近的会话 标签页"
     }
 
     fn render(
@@ -6949,7 +6959,7 @@ impl SettingsWidget for MouseReportingWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "mouse reporting"
+        "mouse reporting 启用鼠标上报"
     }
 
     fn render(
@@ -7004,7 +7014,7 @@ impl SettingsWidget for ScrollReportingWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "scroll reporting"
+        "scroll reporting 启用滚动上报"
     }
 
     fn render(
@@ -7062,7 +7072,7 @@ impl SettingsWidget for FocusReportingWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "focus reporting"
+        "focus reporting 启用焦点上报"
     }
 
     fn render(
@@ -7109,7 +7119,7 @@ impl SettingsWidget for AudibleBellWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "audible bell"
+        "audible bell 使用响铃 提示音"
     }
 
     fn render(
@@ -7165,7 +7175,7 @@ impl SmartSelectWidget {
         Flex::column()
             .with_child(
                 ui_builder
-                    .label("Characters considered part of a word".to_string())
+                    .label(tr("Characters considered part of a word"))
                     .with_style(UiComponentStyles {
                         margin: Some(Coords {
                             top: 10.0,
@@ -7213,7 +7223,7 @@ impl SettingsWidget for SmartSelectWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "word smart select semantic separator"
+        "word smart select semantic separator 双击智能选择 单词 字符 分隔符"
     }
 
     fn render(
@@ -7286,7 +7296,7 @@ impl SettingsWidget for ShowTerminalZeroStateBlockWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "zero state new conversation terminal block welcome output first"
+        "zero state new conversation terminal block welcome output first 新会话 帮助块 欢迎"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -7332,7 +7342,7 @@ impl SettingsWidget for CopyOnSelectWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "copy on select"
+        "copy on select 选中即复制 选择时复制"
     }
 
     fn render(
@@ -7377,7 +7387,7 @@ impl SettingsWidget for Osc52ClipboardAccessWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "clipboard osc 52 osc52 paste copy access terminal program"
+        "clipboard osc 52 osc52 paste copy access terminal program 剪贴板访问 读写 复制 粘贴"
     }
 
     fn render(
@@ -7415,7 +7425,7 @@ impl SettingsWidget for NewTabPlacementWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "new tab placement"
+        "new tab placement 新标签页位置"
     }
 
     fn render(
@@ -7451,7 +7461,7 @@ impl SettingsWidget for DefaultSessionModeWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "default session mode agent terminal new pane tab open config"
+        "default session mode agent terminal new pane tab open config 新会话的默认模式 智能体 终端"
     }
 
     fn render(
@@ -7503,7 +7513,7 @@ impl SettingsWidget for WorkflowsInCommandSearch {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "global workflows command search"
+        "global workflows command search 在命令搜索中显示全局工作流"
     }
 
     fn render(
@@ -7560,7 +7570,7 @@ impl SettingsWidget for LinuxSelectionClipboardWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "linux selection clipboard middle click"
+        "linux selection clipboard middle click 选择剪贴板 主选择 中键"
     }
 
     fn render(
@@ -7613,7 +7623,7 @@ impl SettingsWidget for GPUWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "render integrated discrete gpu graphics"
+        "render integrated discrete gpu graphics 集成显卡 独立显卡 渲染 低功耗"
     }
 
     fn render(
@@ -7654,7 +7664,7 @@ impl SettingsWidget for GPUWidget {
                 Container::new(
                     appearance
                         .ui_builder()
-                        .wrappable_text("Changes will apply to new windows.", true)
+                        .wrappable_text(tr("Changes will apply to new windows."), true)
                         .with_style(UiComponentStyles {
                             font_color: Some(theme.sub_text_color(theme.background()).into_solid()),
                             ..Default::default()
@@ -7682,7 +7692,7 @@ impl SettingsWidget for WindowSystemWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "wayland x11 window system compositor"
+        "wayland x11 window system compositor 窗口管理 窗口系统 合成器"
     }
 
     fn render(
@@ -7724,12 +7734,14 @@ impl SettingsWidget for WindowSystemWidget {
             None,
         ));
 
-        let mut secondary_text =
+        let mut secondary_text = tr(
             "Enabling this setting disables global hotkey support. When disabled, text \
-                    may be blurry if your Wayland compositor is using fraction scaling (ex: 125%)."
-                .to_string();
+             may be blurry if your Wayland compositor is using fraction scaling (ex: 125%).",
+        )
+        .into_owned();
         if view.force_x11_changed {
-            secondary_text.push_str("\n\nRestart Warp for changes to take effect.");
+            secondary_text.push_str("\n\n");
+            secondary_text.push_str(&tr("Restart Warp for changes to take effect."));
         }
         let warp_theme = appearance.theme();
         children.add_child(
@@ -7758,7 +7770,7 @@ impl SettingsWidget for GraphicsBackendWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "gpu graphics backend vulkan dx12 directx12 opengl driver"
+        "gpu graphics backend vulkan dx12 directx12 opengl driver 首选图形后端 驱动"
     }
 
     fn render(
@@ -7791,7 +7803,10 @@ impl SettingsWidget for GraphicsBackendWidget {
             col.add_child(
                 appearance
                     .ui_builder()
-                    .wrappable_text(format!("Current backend: {}", backend.to_label()), true)
+                    .wrappable_text(
+                        tr("Current backend: {backend}").replace("{backend}", backend.to_label()),
+                        true,
+                    )
                     .with_style(UiComponentStyles {
                         font_color: Some(theme.sub_text_color(theme.background()).into_solid()),
                         ..Default::default()
@@ -7805,7 +7820,7 @@ impl SettingsWidget for GraphicsBackendWidget {
                 Container::new(
                     appearance
                         .ui_builder()
-                        .wrappable_text("Changes will apply to new windows.", true)
+                        .wrappable_text(tr("Changes will apply to new windows."), true)
                         .with_style(UiComponentStyles {
                             font_color: Some(theme.sub_text_color(theme.background()).into_solid()),
                             ..Default::default()
@@ -7830,7 +7845,7 @@ impl SettingsWidget for AsyncFindWidget {
     type View = FeaturesPageView;
 
     fn search_terms(&self) -> &str {
-        "async asynchronous fast find search"
+        "async asynchronous fast find search 异步查找 搜索"
     }
 
     fn should_render(&self, _app: &AppContext) -> bool {

@@ -52,6 +52,7 @@ use crate::cloud_object::{CloudObjectLocation, CloudObjectLookup as _, Space};
 use crate::editor::{
     EditorView, PropagateAndNoOpNavigationKeys, SingleLineEditorOptions, TextOptions,
 };
+use crate::i18n::tr;
 use crate::root_view::CreateEnvironmentArg;
 use crate::server::cloud_objects::update_manager::{
     ObjectOperation, OperationSuccessType, UpdateManager, UpdateManagerEvent,
@@ -185,16 +186,18 @@ impl EnvironmentDisplayData {
     fn format_timestamp_text(&self) -> String {
         let last_edited_part = self.last_edited_ts.map(|ts| {
             format!(
-                "Last edited: {}",
+                "{} {}",
+                tr("Last edited:"),
                 format_approx_duration_from_now_utc(ts.utc())
             )
         });
         let last_used_part = match self.last_used_ts {
             Some(ts) => format!(
-                "Last used: {}",
+                "{} {}",
+                tr("Last used:"),
                 format_approx_duration_from_now_utc(ts.utc())
             ),
-            None => "Last used: never".to_string(),
+            None => tr("Last used: never").into_owned(),
         };
         match last_edited_part {
             Some(edited) => format!("{} · {}", edited, last_used_part),
@@ -632,7 +635,7 @@ impl EnvironmentsPageView {
 
             if should_handle {
                 self.pending_save_env_id = None;
-                self.show_success_toast("Successfully updated environment".to_string(), ctx);
+                self.show_success_toast(tr("Successfully updated environment").into_owned(), ctx);
 
                 // No need to force a global cloud-object refresh here: on update success the
                 // sync pipeline updates this environment's `revision_ts` (used for "Last edited")
@@ -650,7 +653,7 @@ impl EnvironmentsPageView {
             if let Some(result_client_id) = &result.client_id
                 && *result_client_id == pending_client_id
             {
-                self.show_success_toast("Successfully created environment".to_string(), ctx);
+                self.show_success_toast(tr("Successfully created environment").into_owned(), ctx);
             }
         }
 
@@ -663,7 +666,7 @@ impl EnvironmentsPageView {
             if let Some(server_id) = &result.server_id
                 && server_id.uid() == pending_env_id.uid()
             {
-                self.show_success_toast("Environment deleted successfully".to_string(), ctx);
+                self.show_success_toast(tr("Environment deleted successfully").into_owned(), ctx);
             }
         }
 
@@ -682,9 +685,12 @@ impl EnvironmentsPageView {
             self.pending_share_server_id = None;
 
             if matches!(result.success_type, OperationSuccessType::Success) {
-                self.show_success_toast("Successfully shared environment".to_string(), ctx);
+                self.show_success_toast(tr("Successfully shared environment").into_owned(), ctx);
             } else {
-                self.show_error_toast("Failed to share environment with team".to_string(), ctx);
+                self.show_error_toast(
+                    tr("Failed to share environment with team").into_owned(),
+                    ctx,
+                );
             }
 
             ctx.notify();
@@ -754,7 +760,7 @@ impl EnvironmentsPageView {
 
                 let Some(owner) = owner else {
                     self.show_error_toast(
-                        "Unable to create environment: not logged in.".to_string(),
+                        tr("Unable to create environment: not logged in.").into_owned(),
                         ctx,
                     );
                     return;
@@ -781,7 +787,7 @@ impl EnvironmentsPageView {
                 let Some(existing_env) = CloudAmbientAgentEnvironment::get_by_id(env_id, ctx)
                 else {
                     self.show_error_toast(
-                        "Unable to save: environment no longer exists.".to_string(),
+                        tr("Unable to save: environment no longer exists.").into_owned(),
                         ctx,
                     );
                     return;
@@ -953,7 +959,8 @@ impl TypedActionView for EnvironmentsPageView {
                     .map(|team| team.uid)
                 else {
                     self.show_error_toast(
-                        "Unable to share environment: you are not currently on a team.".to_string(),
+                        tr("Unable to share environment: you are not currently on a team.")
+                            .into_owned(),
                         ctx,
                     );
                     return;
@@ -961,7 +968,8 @@ impl TypedActionView for EnvironmentsPageView {
 
                 let SyncId::ServerId(server_id) = *env_id else {
                     self.show_error_toast(
-                        "Unable to share environment: environment is not yet synced.".to_string(),
+                        tr("Unable to share environment: environment is not yet synced.")
+                            .into_owned(),
                         ctx,
                     );
                     return;
@@ -1033,7 +1041,8 @@ impl SettingsWidget for EnvironmentsPageWidget {
     type View = EnvironmentsPageView;
 
     fn search_terms(&self) -> &str {
-        "environments environment ambient agents github warp assisted manual configuration"
+        "environments environment ambient agents github warp assisted manual configuration \
+         云端环境 新建环境 创建环境 云智能体 快速设置 手动配置 仓库 基础镜像"
     }
 
     fn render(
@@ -1064,7 +1073,7 @@ impl EnvironmentsPageWidget {
 
         // Page title + description
         let title = Text::new(
-            PAGE_TITLE_TEXT,
+            tr(PAGE_TITLE_TEXT),
             appearance.ui_font_family(),
             appearance.ui_font_size() * 1.5,
         )
@@ -1074,7 +1083,7 @@ impl EnvironmentsPageWidget {
 
         let description = appearance
             .ui_builder()
-            .paragraph(PAGE_DESCRIPTION_TEXT)
+            .paragraph(tr(PAGE_DESCRIPTION_TEXT))
             .with_style(UiComponentStyles {
                 font_color: Some(appearance.theme().nonactive_ui_text_color().into()),
                 font_size: Some(CONTENT_FONT_SIZE),
@@ -1285,7 +1294,7 @@ impl EnvironmentsPageWidget {
         let theme = appearance.theme();
         Container::new(
             Text::new(
-                "No environments match your search.",
+                tr("No environments match your search."),
                 appearance.ui_font_family(),
                 appearance.ui_font_size(),
             )
@@ -1312,11 +1321,13 @@ impl EnvironmentsPageWidget {
         const HEADER_TO_LIST_SPACING: f32 = 8.;
 
         let header = match list_scope {
-            EnvironmentListScope::Personal => Self::render_overline_header("Personal", appearance),
+            EnvironmentListScope::Personal => {
+                Self::render_overline_header(&tr("Personal"), appearance)
+            }
             EnvironmentListScope::Team => {
                 let shared_by_text = team_name
-                    .map(|team_name| format!("Shared by Warp and {team_name}"))
-                    .unwrap_or_else(|| "Shared by Warp and your team".to_string());
+                    .map(|team_name| tr("Shared by Warp and {name}").replace("{name}", team_name))
+                    .unwrap_or_else(|| tr("Shared by Warp and your team").into_owned());
                 Self::render_overline_header(&shared_by_text, appearance)
             }
         };
@@ -1481,7 +1492,7 @@ impl EnvironmentsPageWidget {
         .finish();
 
         let header = Text::new(
-            "You haven’t set up any environments yet.",
+            tr("You haven’t set up any environments yet."),
             appearance.ui_font_family(),
             appearance.ui_font_size() * 1.1,
         )
@@ -1490,7 +1501,7 @@ impl EnvironmentsPageWidget {
         .finish();
 
         let subheader = Text::new(
-            "Choose how you’d like to set up your environment:",
+            tr("Choose how you’d like to set up your environment:"),
             appearance.ui_font_family(),
             appearance.ui_font_size() * 0.95,
         )
@@ -1557,7 +1568,7 @@ impl EnvironmentsPageWidget {
                 .with_spacing(6.)
                 .with_child(
                     Text::new(
-                        title,
+                        tr(title),
                         appearance.ui_font_family(),
                         appearance.ui_font_size(),
                     )
@@ -1569,7 +1580,7 @@ impl EnvironmentsPageWidget {
             if let Some(badge) = badge {
                 let badge = Container::new(
                     Text::new(
-                        badge,
+                        tr(badge),
                         appearance.ui_font_family(),
                         appearance.ui_font_size() * 0.85,
                     )
@@ -1590,7 +1601,7 @@ impl EnvironmentsPageWidget {
                 .with_child(title_row.finish())
                 .with_child(
                     Text::new(
-                        subtitle,
+                        tr(subtitle),
                         appearance.ui_font_family(),
                         appearance.ui_font_size() * 0.9,
                     )
@@ -1654,7 +1665,7 @@ impl EnvironmentsPageWidget {
         let mut button = appearance
             .ui_builder()
             .button(variant, mouse_state)
-            .with_centered_text_label(label.to_string())
+            .with_centered_text_label(tr(label).into_owned())
             .build();
 
         if !enabled {
@@ -1755,7 +1766,7 @@ impl EnvironmentsPageWidget {
             // since it returns a Box<dyn Element> that can only be consumed once
             let env_id_str_copy = env_id_str.clone();
             let env_id_with_copy = render_copyable_text_field(
-                CopyableTextFieldConfig::new(format!("Env ID: {}", env_id_str.clone()))
+                CopyableTextFieldConfig::new(format!("{} {env_id_str}", tr("Env ID:")))
                     .with_font_size(appearance.ui_font_size() * 0.9)
                     .with_text_color(internal_colors::text_sub(theme, theme.surface_1()))
                     .with_icon_size(12.)
@@ -1810,7 +1821,7 @@ impl EnvironmentsPageWidget {
                 );
             }
 
-            let mut details_parts = vec![format!("Image: {}", env_docker_image)];
+            let mut details_parts = vec![format!("{} {env_docker_image}", tr("Image:"))];
 
             if !env_github_repos.is_empty() {
                 let repos_text = env_github_repos
@@ -1818,12 +1829,12 @@ impl EnvironmentsPageWidget {
                     .map(|(owner, repo)| format!("{}/{}", owner, repo))
                     .collect::<Vec<_>>()
                     .join(", ");
-                details_parts.push(format!("Repos: {}", repos_text));
+                details_parts.push(format!("{} {repos_text}", tr("Repos:")));
             }
 
             if !env_setup_commands.is_empty() {
                 let commands_text = env_setup_commands.join(", ");
-                details_parts.push(format!("Setup commands: {}", commands_text));
+                details_parts.push(format!("{} {commands_text}", tr("Setup commands:")));
             }
 
             // Create details section with Env ID on first line and other details below
@@ -1855,7 +1866,7 @@ impl EnvironmentsPageWidget {
             let view_runs_link = appearance
                 .ui_builder()
                 .link(
-                    "View my runs".to_string(),
+                    tr("View my runs").into_owned(),
                     None,
                     Some(Box::new(move |ctx| {
                         ctx.dispatch_typed_action(WorkspaceAction::ViewAgentRunsForEnvironment {
@@ -1935,7 +1946,7 @@ impl EnvironmentsPageWidget {
                     )
                     .with_tooltip(move || {
                         share_ui_builder
-                            .tool_tip("Share".to_string())
+                            .tool_tip(tr("Share").into_owned())
                             .build()
                             .finish()
                     })
@@ -1971,7 +1982,7 @@ impl EnvironmentsPageWidget {
             if is_card_hovered {
                 edit_button = edit_button.with_tooltip(move || {
                     edit_ui_builder
-                        .tool_tip("Edit".to_string())
+                        .tool_tip(tr("Edit").into_owned())
                         .build()
                         .finish()
                 });
@@ -2070,7 +2081,7 @@ impl BackingView for EnvironmentsPageView {
         _ctx: &HeaderRenderContext<'_>,
         _app: &AppContext,
     ) -> HeaderContent {
-        HeaderContent::simple("Environments")
+        HeaderContent::simple(tr(PAGE_TITLE_TEXT))
     }
 
     fn set_focus_handle(&mut self, focus_handle: PaneFocusHandle, _ctx: &mut ViewContext<Self>) {

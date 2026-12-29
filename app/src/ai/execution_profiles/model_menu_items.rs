@@ -177,7 +177,7 @@ fn make_item_fields<A: Action + Clone>(
             None,
         )
     } else {
-        MenuItemFields::new(label).with_icon(leading_icon)
+        MenuItemFields::new_verbatim(label).with_icon(leading_icon)
     };
 
     item = item

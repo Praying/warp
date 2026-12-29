@@ -60,6 +60,7 @@ use crate::editor::{
     EditorView, Event as EditorEvent, PropagateAndNoOpNavigationKeys, SingleLineEditorOptions,
     TextColors, TextOptions,
 };
+use crate::i18n::tr;
 use crate::menu::{self, Menu, MenuItem, MenuItemFields};
 use crate::pane_group::focus_state::PaneFocusHandle;
 use crate::pane_group::pane::view;
@@ -236,7 +237,7 @@ pub(super) fn render_beta_chip(appearance: &Appearance) -> Box<dyn Element> {
     let theme = appearance.theme();
     let chip_color = theme.sub_text_color(theme.surface_3()).into_solid();
     Container::new(
-        Text::new_inline("BETA", appearance.ui_font_family(), 10.)
+        Text::new_inline(tr("BETA"), appearance.ui_font_family(), 10.)
             .with_color(chip_color)
             .finish(),
     )
@@ -341,6 +342,13 @@ use crate::util::bindings::custom_tag_to_keystroke;
 impl Display for SettingsSection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let label = match self {
+            SettingsSection::About => "About",
+            SettingsSection::Account => "Account",
+            SettingsSection::Appearance => "Appearance",
+            SettingsSection::Features => "Features",
+            SettingsSection::Privacy => "Privacy",
+            SettingsSection::Teams => "Teams",
+            SettingsSection::Warpify => "Warpify",
             SettingsSection::BillingAndUsage => "Billing and usage",
             SettingsSection::Keybindings => "Keyboard shortcuts",
             SettingsSection::SharedBlocks => "Shared blocks",
@@ -355,9 +363,8 @@ impl Display for SettingsSection {
             SettingsSection::EditorAndCodeReview => "Editor and Code Review",
             SettingsSection::CloudEnvironments => "Environments",
             SettingsSection::WarpCloudAgentAPIKeys => "API keys",
-            _ => return write!(f, "{self:?}"),
         };
-        write!(f, "{}", crate::i18n::tr(label))
+        write!(f, "{}", tr(label))
     }
 }
 
@@ -1345,7 +1352,7 @@ impl SettingsView {
                 ..Default::default()
             };
             let mut editor = EditorView::single_line(options, ctx);
-            editor.set_placeholder_text(crate::i18n::tr("Search").into_owned(), ctx);
+            editor.set_placeholder_text("Search", ctx);
             editor
         });
 
@@ -2384,7 +2391,7 @@ impl SettingsView {
                 .with_cross_axis_alignment(CrossAxisAlignment::Center)
                     .with_children([
                         Text::new(
-                            "No settings match your search.",
+                            tr("No settings match your search."),
                             appearance.ui_font_family(),
                             appearance.ui_font_size(),
                         )
@@ -2392,7 +2399,7 @@ impl SettingsView {
                         .with_color(theme.sub_text_color(theme.background()).into_solid())
                         .finish(),
                         Text::new(
-                            "You may want to try using different keywords or checking for any possible typos.",
+                            tr("You may want to try using different keywords or checking for any possible typos."),
                             appearance.ui_font_family(),
                             appearance.ui_font_size(),
                         )
@@ -2865,7 +2872,7 @@ impl BackingView for SettingsView {
         _ctx: &view::HeaderRenderContext<'_>,
         _app: &AppContext,
     ) -> view::HeaderContent {
-        view::HeaderContent::simple(crate::i18n::tr("Settings").into_owned())
+        view::HeaderContent::simple(tr("Settings").into_owned())
     }
 
     fn set_focus_handle(&mut self, focus_handle: PaneFocusHandle, _ctx: &mut ViewContext<Self>) {

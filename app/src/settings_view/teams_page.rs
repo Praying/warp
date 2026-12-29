@@ -59,6 +59,7 @@ use crate::drive::cloud_action_confirmation_dialog::{
 use crate::editor::{
     EditorView, Event as EditorEvent, InteractionState, SingleLineEditorOptions, TextOptions,
 };
+use crate::i18n::tr;
 use crate::menu::{self, Menu, MenuItem, MenuItemFields};
 use crate::modal::{Modal, ModalEvent, ModalViewState};
 use crate::network::NetworkStatus;
@@ -2393,7 +2394,7 @@ impl TeamsWidget {
                 }
             }
         };
-        let body_text = format!("{body_prefix} {cta_sentence}");
+        let body_text = format!("{} {}", tr(body_prefix), tr(cta_sentence));
         let body = self.render_sub_text(body_text, appearance, None);
         let title_container = Container::new(title_element)
             .with_margin_bottom(4.)
@@ -2451,7 +2452,7 @@ impl TeamsWidget {
                 .ui_builder()
                 .button(ButtonVariant::Secondary, cta_mouse_state)
                 .with_style(cta_styles)
-                .with_centered_text_label(cta_label.to_owned())
+                .with_centered_text_label(tr(cta_label).into_owned())
                 .with_hovered_styles(UiComponentStyles {
                     background: Some(
                         warp_core::ui::theme::Fill::from(error_color)
@@ -2707,7 +2708,7 @@ impl TeamsWidget {
             .with_text_and_icon_label(
                 TextAndIcon::new(
                     TextAndIconAlignment::IconFirst,
-                    BROWSE_TEAMS_BUTTON_LABEL,
+                    tr(BROWSE_TEAMS_BUTTON_LABEL),
                     Icon::Search.to_warpui_icon(appearance.theme().accent()),
                     MainAxisSize::Min,
                     MainAxisAlignment::Center,
@@ -2737,7 +2738,7 @@ impl TeamsWidget {
             .with_text_and_icon_label(
                 TextAndIcon::new(
                     TextAndIconAlignment::IconFirst,
-                    SWITCH_TEAM_BUTTON_LABEL,
+                    tr(SWITCH_TEAM_BUTTON_LABEL),
                     Icon::SwitchHorizontal01.to_warpui_icon(appearance.theme().accent()),
                     MainAxisSize::Min,
                     MainAxisAlignment::Center,
@@ -2838,7 +2839,7 @@ impl TeamsWidget {
                 left_side.add_child(
                     Container::new(self.render_delinquency_badge(
                         appearance,
-                        "PAST DUE".into(),
+                        tr("PAST DUE").into_owned(),
                         warp_core::ui::theme::Fill::from(*PAST_DUE_BADGE_COLOR).into(),
                     ))
                     .with_margin_left(8.)
@@ -2849,7 +2850,7 @@ impl TeamsWidget {
                 left_side.add_child(
                     Container::new(self.render_delinquency_badge(
                         appearance,
-                        "UNPAID".into(),
+                        tr("UNPAID").into_owned(),
                         warp_core::ui::theme::Fill::from(*UNPAID_BADGE_COLOR).into(),
                     ))
                     .with_margin_left(8.)
@@ -2914,7 +2915,7 @@ impl TeamsWidget {
             .with_text_and_icon_label(
                 TextAndIcon::new(
                     TextAndIconAlignment::IconFirst,
-                    "Contact support",
+                    tr("Contact support"),
                     Icon::Phone.to_warpui_icon(appearance.theme().accent()),
                     MainAxisSize::Min,
                     MainAxisAlignment::Center,
@@ -2943,7 +2944,7 @@ impl TeamsWidget {
             .with_text_and_icon_label(
                 TextAndIcon::new(
                     TextAndIconAlignment::IconFirst,
-                    "Manage billing",
+                    tr("Manage billing"),
                     Icon::CoinsStacked.to_warpui_icon(appearance.theme().accent()),
                     MainAxisSize::Min,
                     MainAxisAlignment::Center,
@@ -2975,7 +2976,7 @@ impl TeamsWidget {
             .with_text_and_icon_label(
                 TextAndIcon::new(
                     TextAndIconAlignment::IconFirst,
-                    "Open admin panel",
+                    tr("Open admin panel"),
                     Icon::Users.to_warpui_icon(appearance.theme().accent()),
                     MainAxisSize::Min,
                     MainAxisAlignment::Center,
@@ -3080,8 +3081,9 @@ impl TeamsWidget {
             && !policy.is_unlimited
         {
             let mut shared_notebooks_column = Flex::column();
-            shared_notebooks_column
-                .add_child(self.render_plan_usage_header("Shared Notebooks".into(), appearance));
+            shared_notebooks_column.add_child(
+                self.render_plan_usage_header(tr("Shared Notebooks").into_owned(), appearance),
+            );
             let num_shared_notebooks = cloud_model
                 .active_notebooks_in_space(Space::Team { team_uid: team.uid }, app)
                 .count();
@@ -3104,8 +3106,9 @@ impl TeamsWidget {
             && !policy.is_unlimited
         {
             let mut shared_workflows_column = Flex::column();
-            shared_workflows_column
-                .add_child(self.render_plan_usage_header("Shared Workflows".into(), appearance));
+            shared_workflows_column.add_child(
+                self.render_plan_usage_header(tr("Shared Workflows").into_owned(), appearance),
+            );
             let num_shared_workflows = cloud_model
                 .active_workflows_in_space(Space::Team { team_uid: team.uid }, app)
                 .count();
@@ -3221,7 +3224,7 @@ impl TeamsWidget {
         // the invitation section owns the explanation + recovery CTA.
         section.add_child(
             Container::new(self.render_sub_text(
-                INVITE_BY_EMAIL_INSTRUCTIONS.into(),
+                tr(INVITE_BY_EMAIL_INSTRUCTIONS).into_owned(),
                 appearance,
                 None,
             ))
@@ -3257,9 +3260,10 @@ impl TeamsWidget {
             && view.email_invites_block_editor_state.num_chips > 0
         {
             section.add_child(
-                Container::new(
-                    self.render_error_sub_text(INVALID_EMAILS_INSTRUCTIONS.into(), appearance),
-                )
+                Container::new(self.render_error_sub_text(
+                    tr(INVALID_EMAILS_INSTRUCTIONS).into_owned(),
+                    appearance,
+                ))
                 .with_padding_top(8.)
                 .finish(),
             )
@@ -3310,9 +3314,9 @@ impl TeamsWidget {
     fn render_team_members_count(&self, team: &Team, appearance: &Appearance) -> Box<dyn Element> {
         let count = team.members.len();
         let count_label = if count == 1 {
-            "1 team member".to_string()
+            tr("1 team member").into_owned()
         } else {
-            format!("{count} team members")
+            tr("{count} team members").replace("{count}", &count.to_string())
         };
 
         // No capacity tooltip when the plan is unlimited (or workspace size
@@ -3356,7 +3360,9 @@ impl TeamsWidget {
 
         let plan_display = team.billing_metadata.customer_type.to_display_string();
         let tooltip_text =
-            format!("Your plan ({plan_display}) has a maximum capacity of {cap} members.");
+            tr("Your plan ({plan_display}) has a maximum capacity of {cap} members.")
+                .replace("{plan_display}", &tr(&plan_display))
+                .replace("{cap}", &cap.to_string());
 
         let info_icon = Container::new(
             ConstrainedBox::new(Icon::Info.to_warpui_icon(muted_color).finish())
@@ -3409,11 +3415,11 @@ impl TeamsWidget {
 
         let team_uid = team.uid;
         let (link_text, suffix) = Self::outgrow_upgrade_line_copy(&team.billing_metadata);
-        let prefix = self.render_sub_text("Need more seats? ".to_string(), appearance, None);
+        let prefix = self.render_sub_text(tr("Need more seats? ").into_owned(), appearance, None);
         let link = appearance
             .ui_builder()
             .link(
-                link_text.to_string(),
+                tr(link_text).into_owned(),
                 None,
                 Some(Box::new(move |ctx| {
                     ctx.dispatch_typed_action(TeamsPageAction::GenerateUpgradeLink { team_uid });
@@ -3423,7 +3429,7 @@ impl TeamsWidget {
             .soft_wrap(false)
             .build()
             .finish();
-        let suffix = self.render_sub_text(suffix.to_string(), appearance, None);
+        let suffix = self.render_sub_text(tr(suffix).into_owned(), appearance, None);
 
         Some(
             Flex::row()
@@ -3493,7 +3499,8 @@ impl TeamsWidget {
 
         let domain = current_user_email.split('@').nth(1).unwrap_or("");
         let team_discoverability_instructions =
-            format!("Allow Warp users with an @{domain} email to find and join the team.");
+            tr("Allow Warp users with an @{domain} email to find and join the team.")
+                .replace("{domain}", domain);
         let subtext = self.render_sub_text(
             team_discoverability_instructions,
             appearance,
@@ -3563,7 +3570,7 @@ impl TeamsWidget {
                     .set_font_color(appearance.theme().active_ui_text_color().into())
                     .set_width(LEAVE_TEAM_BUTTON_WIDTH),
             )
-            .with_centered_text_label(label.to_owned());
+            .with_centered_text_label(tr(label).into_owned());
         let hoverable = if footer_action == TeamFooterAction::Delete && !can_team_be_deleted {
             button
                 .with_disabled_styles(UiComponentStyles {
@@ -3599,7 +3606,7 @@ impl TeamsWidget {
         appearance: &Appearance,
     ) -> Box<dyn Element> {
         let description = self.render_sub_text(
-            delete_disabled_reason.user_facing_message().into(),
+            tr(delete_disabled_reason.user_facing_message()).into_owned(),
             appearance,
             None,
         );
@@ -3610,7 +3617,7 @@ impl TeamsWidget {
             let link = appearance
                 .ui_builder()
                 .link(
-                    "Manage plan".into(),
+                    tr("Manage plan").into_owned(),
                     None,
                     Some(Box::new(move |ctx| {
                         ctx.dispatch_typed_action(
@@ -3662,10 +3669,14 @@ impl TeamsWidget {
             (text_color, chip_color)
         };
         Container::new(
-            Text::new_inline(text, appearance.ui_font_family(), font_size)
-                .with_color(text_color)
-                .with_style(Properties::default().weight(font_weight))
-                .finish(),
+            Text::new_inline(
+                tr(&text).into_owned(),
+                appearance.ui_font_family(),
+                font_size,
+            )
+            .with_color(text_color)
+            .with_style(Properties::default().weight(font_weight))
+            .finish(),
         )
         .with_uniform_padding(6.)
         .with_background(chip_color)
@@ -3929,7 +3940,7 @@ impl TeamsWidget {
                 let row_content = row.finish();
                 let row_content = match disabled_member_tooltip_text(item.is_disabled) {
                     Some(tooltip_text) => appearance.ui_builder().overlay_tool_tip_on_element(
-                        tooltip_text.to_string(),
+                        tr(tooltip_text).into_owned(),
                         handles.disabled_tooltip.clone(),
                         row_content,
                         ParentAnchor::TopLeft,
@@ -3988,7 +3999,7 @@ impl TeamsWidget {
         Align::new(
             appearance
                 .ui_builder()
-                .span(text)
+                .span(tr(&text).into_owned())
                 .with_style(UiComponentStyles {
                     font_family_id: Some(appearance.ui_font_family()),
                     font_weight: Some(Weight::Medium),
@@ -4012,7 +4023,7 @@ impl TeamsWidget {
         Align::new(
             appearance
                 .ui_builder()
-                .span(text)
+                .span(tr(&text).into_owned())
                 .with_style(UiComponentStyles {
                     font_family_id: Some(appearance.ui_font_family()),
                     font_weight: Some(Weight::Medium),
@@ -4256,7 +4267,7 @@ impl TeamsWidget {
                     let body = Shrinkable::new(
                         1.,
                         Text::new(
-                            NO_TEAMS_TO_JOIN_DESCRIPTION.to_string(),
+                            tr(NO_TEAMS_TO_JOIN_DESCRIPTION),
                             appearance.ui_font_family(),
                             appearance.ui_font_size(),
                         )
@@ -4266,7 +4277,7 @@ impl TeamsWidget {
                     .finish();
                     page.add_child(self.render_sub_header_with_subtext_color(
                         appearance,
-                        NO_JOINABLE_TEAMS_HEADER.to_string(),
+                        tr(NO_JOINABLE_TEAMS_HEADER).into_owned(),
                     ));
                     page.add_child(
                         Container::new(render_banner(Icon::Info, body, appearance))
@@ -4287,7 +4298,9 @@ impl TeamsWidget {
         header: &str,
     ) -> Box<dyn Element> {
         Flex::column()
-            .with_child(self.render_sub_header_with_subtext_color(appearance, header.to_string()))
+            .with_child(
+                self.render_sub_header_with_subtext_color(appearance, tr(header).into_owned()),
+            )
             .with_child(self.render_workspace_discovery_section(view, appearance))
             .with_child(self.render_team_discovery_section(
                 &view.discoverable_teams_states,
@@ -4358,8 +4371,8 @@ impl TeamsWidget {
             ))
             .with_child(
                 Container::new(self.render_sub_text(
-                    "Join this workspace and start collaborating on workflows, notebooks, and more."
-                        .to_string(),
+                    tr("Join this workspace and start collaborating on workflows, notebooks, and more.")
+                        .into_owned(),
                     appearance,
                     None,
                 ))
@@ -4397,8 +4410,8 @@ impl TeamsWidget {
             .with_child(self.render_workspace_open_teams_header(view, workspace_state, appearance))
             .with_child(
                 Container::new(self.render_description(
-                    "Teams are groups in your workspace that share context around specific projects and workflows."
-                        .to_string(),
+                    tr("Teams are groups in your workspace that share context around specific projects and workflows.")
+                        .into_owned(),
                     appearance,
                 ))
                 .with_padding_top(6.)
@@ -4427,7 +4440,12 @@ impl TeamsWidget {
             false,
             self.mouse_state_handles.discovery_back_button.clone(),
         )
-        .with_tooltip(move || ui_builder.tool_tip("Back".to_string()).build().finish());
+        .with_tooltip(move || {
+            ui_builder
+                .tool_tip(tr("Back").into_owned())
+                .build()
+                .finish()
+        });
         if view.discovery_join_target.is_some() {
             back_button = back_button.disabled();
         }
@@ -4444,10 +4462,13 @@ impl TeamsWidget {
                         })
                         .finish(),
                 )
-                .with_child(self.render_sub_header_text_with_subtext_color(
-                    appearance,
-                    format!("Join teams in {}", workspace_state.workspace.name),
-                ))
+                .with_child(
+                    self.render_sub_header_text_with_subtext_color(
+                        appearance,
+                        tr("Join teams in {workspace}")
+                            .replace("{workspace}", &workspace_state.workspace.name),
+                    ),
+                )
                 .finish(),
         )
         .with_padding_bottom(4.)
@@ -4489,8 +4510,8 @@ impl TeamsWidget {
 
     fn member_count_label(member_count: i64) -> String {
         match member_count {
-            1 => "1 member".to_string(),
-            count => format!("{count} members"),
+            1 => tr("1 member").into_owned(),
+            count => tr("{count} members").replace("{count}", &count.to_string()),
         }
     }
 
@@ -4503,11 +4524,11 @@ impl TeamsWidget {
         let mut page = Flex::column();
 
         page.add_child(
-            self.render_sub_header_with_subtext_color(appearance, "Create a team".to_string()),
+            self.render_sub_header_with_subtext_color(appearance, tr("Create a team").into_owned()),
         );
         page.add_child(
             Container::new(
-                self.render_description(CREATE_TEAM_DESCRIPTION.to_string(), appearance),
+                self.render_description(tr(CREATE_TEAM_DESCRIPTION).into_owned(), appearance),
             )
             .with_padding_top(6.)
             .finish(),
@@ -4530,10 +4551,11 @@ impl TeamsWidget {
             .with_margin_left(-4.)
             .finish();
             let checkbox_row_text = if let Some(domain) = view.auth_state.user_email_domain() {
-                format!("Allow Warp users with an @{domain} email to find and join the team.")
+                tr("Allow Warp users with an @{domain} email to find and join the team.")
+                    .replace("{domain}", &domain)
             } else {
-                "Allow Warp users with the same email domain as you to find and join the team."
-                    .to_string()
+                tr("Allow Warp users with the same email domain as you to find and join the team.")
+                    .into_owned()
             };
             let checkbox_row = Container::new(
                 Flex::row()
@@ -4640,9 +4662,9 @@ impl TeamsWidget {
 
         // Number of teammates
         let teammate_string = if team_state.team.num_members == 1 {
-            "1 teammate".to_string()
+            tr("1 teammate").into_owned()
         } else {
-            format!("{} teammates", team_state.team.num_members)
+            tr("{count} teammates").replace("{count}", &team_state.team.num_members.to_string())
         };
         single_team.add_child(self.render_sub_text(teammate_string, appearance, None));
 
@@ -4650,8 +4672,8 @@ impl TeamsWidget {
         single_team.add_child(
             Container::new(
                 self.render_sub_text(
-                    "Join this team and start collaborating on workflows, notebooks, and more."
-                        .to_string(),
+                    tr("Join this team and start collaborating on workflows, notebooks, and more.")
+                        .into_owned(),
                     appearance,
                     None,
                 ),
@@ -4724,7 +4746,7 @@ impl TeamsWidget {
             .with_text_and_icon_label(
                 TextAndIcon::new(
                     TextAndIconAlignment::IconFirst,
-                    text.to_string(),
+                    tr(text).into_owned(),
                     Icon::CoinsStacked.to_warpui_icon(icon_color),
                     MainAxisSize::Min,
                     MainAxisAlignment::Center,
@@ -4758,7 +4780,7 @@ impl TeamsWidget {
             .ui_builder()
             .button(variant, mouse_state_handle)
             .with_style(styles)
-            .with_centered_text_label(label.to_owned());
+            .with_centered_text_label(tr(label).into_owned());
 
         // No action → render as truly disabled, otherwise hover styling still applies.
         if action.is_none() {
@@ -4788,7 +4810,7 @@ impl TeamsWidget {
                 ButtonVariant::Accent,
                 self.mouse_state_handles.create_team_button.clone(),
             )
-            .with_centered_text_label(CREATE_TEAM_BUTTON_LABEL.to_owned())
+            .with_centered_text_label(tr(CREATE_TEAM_BUTTON_LABEL).into_owned())
             .with_style(UiComponentStyles {
                 font_color: Some(
                     appearance
@@ -4869,7 +4891,7 @@ impl TeamsWidget {
                     font_size: Some(14.),
                     ..Default::default()
                 })
-                .with_centered_text_label("Contact Admin to request access".to_string())
+                .with_centered_text_label(tr("Contact Admin to request access").into_owned())
                 .disabled()
                 .build()
                 .finish()
@@ -4881,7 +4903,7 @@ impl SettingsWidget for TeamsWidget {
     type View = TeamsPageView;
 
     fn search_terms(&self) -> &str {
-        "invites teams team members"
+        "invites teams team members 团队成员 创建团队 加入团队 邀请 邮箱 工作区 管理员"
     }
 
     fn render(
@@ -4912,7 +4934,7 @@ impl SettingsWidget for TeamsWidget {
         } else {
             appearance
                 .ui_builder()
-                .span(OFFLINE_TEXT.to_string())
+                .span(tr(OFFLINE_TEXT))
                 .build()
                 .finish()
         };

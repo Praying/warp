@@ -31,6 +31,7 @@ use super::{
 use crate::editor::soft_wrap::FrameLayouts;
 #[cfg(feature = "voice_input")]
 use crate::editor::view::voice::VoiceInputState;
+use crate::i18n::tr;
 use crate::terminal::grid_size_util::grid_compute_baseline_position_fn;
 
 /// Ratio to calculate font size of cursor avatar.
@@ -157,7 +158,7 @@ impl ViewSnapshot {
         self.placeholder_texts
             .iter()
             .find(|(prefix, _)| buffer_text == prefix.as_str())
-            .map(|(_, text)| text.clone())
+            .map(|(_, text)| tr(text).into_owned())
     }
 
     pub fn placeholder_text_exists(&self) -> bool {

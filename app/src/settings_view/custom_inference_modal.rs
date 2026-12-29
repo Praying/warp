@@ -23,6 +23,7 @@ use crate::editor::{
     EditorView, Event as EditorEvent, PropagateAndNoOpNavigationKeys, SingleLineEditorOptions,
     TextOptions,
 };
+use crate::i18n::tr;
 use crate::modal::{Modal, ModalViewState};
 use crate::view_components::action_button::{ActionButton, DangerSecondaryTheme};
 use crate::view_components::dropdown::DropdownEvent;
@@ -868,7 +869,7 @@ impl View for CustomEndpointModal {
         let label_font_family = appearance.ui_font_family();
         let label_text_color = theme.active_ui_text_color().into();
         let label = move |text: &'static str| {
-            Text::new(text, label_font_family, LABEL_FONT_SIZE)
+            Text::new(tr(text), label_font_family, LABEL_FONT_SIZE)
                 .with_color(label_text_color)
                 .finish()
         };
@@ -889,7 +890,7 @@ impl View for CustomEndpointModal {
         column.add_child(
             Container::new(
                 Text::new(
-                    "Provide your endpoint details below. You can add as many models from the endpoint as you'd like and can also provide aliases for the model picker in your input.",
+                    tr("Provide your endpoint details below. You can add as many models from the endpoint as you'd like and can also provide aliases for the model picker in your input."),
                     appearance.ui_font_family(),
                     LABEL_FONT_SIZE,
                 )
@@ -1182,7 +1183,7 @@ impl View for CustomEndpointModal {
                 ButtonVariant::Secondary,
                 self.add_model_button_mouse_state.clone(),
             )
-            .with_text_label("+ Add model".to_string())
+            .with_text_label(tr("+ Add model").into_owned())
             .with_style(UiComponentStyles {
                 font_size: Some(14.),
                 padding: Some(Coords::uniform(6.).left(8.).right(8.)),
@@ -1219,7 +1220,7 @@ impl View for CustomEndpointModal {
                     ButtonVariant::Secondary,
                     self.cancel_button_mouse_state.clone(),
                 )
-                .with_text_label("Cancel".to_string())
+                .with_text_label(tr("Cancel").into_owned())
                 .with_style(button_style)
                 .build()
                 .on_click(move |ctx, _, _| {
@@ -1231,11 +1232,7 @@ impl View for CustomEndpointModal {
         let mut save_button = appearance
             .ui_builder()
             .button(ButtonVariant::Accent, self.save_button_mouse_state.clone())
-            .with_text_label(if is_editing {
-                "Save".to_string()
-            } else {
-                "Add endpoint".to_string()
-            })
+            .with_text_label(tr(if is_editing { "Save" } else { "Add endpoint" }).into_owned())
             .with_style(button_style);
         if !is_valid {
             save_button = save_button.disabled();

@@ -17,6 +17,7 @@ use warpui::{Action, Element};
 use super::context_chip::ContextChip;
 use super::display_chip::{chip_container, udi_font_size};
 use super::{ChipAvailability, ChipValue, ContextChipKind, spacing};
+use crate::i18n::tr;
 
 /// Styling consts.
 const CORNER_RADIUS_PIXELS: f32 = 4.;
@@ -168,8 +169,13 @@ impl Renderer {
             );
         }
 
+        let label = self.value.to_string();
         let text = Text::new_inline(
-            self.value.to_string(),
+            if self.kind == ContextChipKind::AgentPlanAndTodoList {
+                tr(&label).into_owned()
+            } else {
+                label
+            },
             appearance.ui_font_family(),
             font_size,
         )

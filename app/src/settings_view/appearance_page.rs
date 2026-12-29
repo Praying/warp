@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -60,7 +59,7 @@ use crate::editor::{
     TextOptions,
 };
 use crate::gpu_state::{GPUState, GPUStateEvent};
-use crate::i18n::AppLanguage;
+use crate::i18n::{AppLanguage, tr};
 use crate::prompt::editor_modal::OpenSource as PromptEditorOpenSource;
 use crate::server::telemetry::{InputUXChangeOrigin, TelemetryEvent};
 use crate::settings::app_icon::{AppIcon, AppIconSettings, ShowDockIconState};
@@ -2115,7 +2114,7 @@ impl AppearanceSettingsPageView {
                     AppearancePageAction::SetTerminalFallbackFontFamily(String::new()),
                 )];
                 items.extend(fallback_names.into_iter().map(|name| {
-                    DropdownItem::new(
+                    DropdownItem::new_verbatim(
                         &name,
                         AppearancePageAction::SetTerminalFallbackFontFamily(name.clone()),
                     )
@@ -2166,8 +2165,10 @@ impl AppearanceSettingsPageView {
                             || *name == font_name);
                     if include_in_dropdown {
                         let name_move = name.clone();
-                        let mut dropdown =
-                            DropdownItem::new(name, AppearancePageAction::SetFontFamily(name_move));
+                        let mut dropdown = DropdownItem::new_verbatim(
+                            name,
+                            AppearancePageAction::SetFontFamily(name_move),
+                        );
 
                         // If we're on a non-Linux platform, render the dropdown item in the
                         // actual font.  We currently don't do this on Linux because
@@ -2227,8 +2228,10 @@ impl AppearanceSettingsPageView {
                     }
 
                     let name_move = name.clone();
-                    let mut dropdown =
-                        DropdownItem::new(name, AppearancePageAction::SetAIFontFamily(name_move));
+                    let mut dropdown = DropdownItem::new_verbatim(
+                        name,
+                        AppearancePageAction::SetAIFontFamily(name_move),
+                    );
 
                     // If we're on a non-Linux platform, render the dropdown item in the
                     // actual font.  We currently don't do this on Linux because
@@ -2920,7 +2923,7 @@ impl SettingsWidget for CreateCustomThemeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "create theme create custom theme"
+        "create theme create custom theme 创建自定义主题"
     }
 
     fn render(
@@ -2933,7 +2936,7 @@ impl SettingsWidget for CreateCustomThemeWidget {
             appearance
                 .ui_builder()
                 .link(
-                    "Create your own custom theme".to_string(),
+                    tr("Create your own custom theme").into_owned(),
                     Some("https://docs.warp.dev/terminal/appearance/custom-themes".to_string()),
                     None,
                     self.mouse_state.clone(),
@@ -2967,6 +2970,11 @@ impl ThemeSelectWidget {
         app: &AppContext,
     ) -> Box<dyn Element> {
         let theme: WarpTheme = WarpConfig::as_ref(app).theme_config().theme(&theme_kind);
+        let theme_name = if matches!(theme_kind, ThemeKind::Dark | ThemeKind::Light) {
+            tr(&theme_kind.to_string()).into_owned()
+        } else {
+            theme_kind.to_string()
+        };
         let mode_ui_label = match theme_chooser_mode {
             ThemeChooserMode::SystemLight => "Light",
             ThemeChooserMode::SystemDark => "Dark",
@@ -2985,7 +2993,7 @@ impl ThemeSelectWidget {
                         .with_child(
                             appearance
                                 .ui_builder()
-                                .span(mode_ui_label.to_owned())
+                                .span(tr(mode_ui_label))
                                 .with_style(
                                     UiComponentStyles::default()
                                         .set_font_weight(Weight::Bold)
@@ -3007,7 +3015,7 @@ impl ThemeSelectWidget {
                         .with_child(
                             appearance
                                 .ui_builder()
-                                .span(theme_kind.to_string())
+                                .span(theme_name)
                                 .with_style(UiComponentStyles::default().set_margin(Coords {
                                     top: 20.,
                                     bottom: 20.,
@@ -3047,7 +3055,8 @@ impl SettingsWidget for ThemeSelectWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "sync with os theme themes background backgrounds color colors customize"
+        "sync with os theme themes background backgrounds color colors customize \
+         跟随系统 当前主题 浅色 深色 背景 配色"
     }
 
     fn render(
@@ -3116,10 +3125,9 @@ impl SettingsWidget for ThemeSelectWidget {
             .with_child(
                 appearance
                     .ui_builder()
-                    .span(
-                        "Automatically switch between light and dark themes when your system does."
-                            .to_string(),
-                    )
+                    .span(tr(
+                        "Automatically switch between light and dark themes when your system does.",
+                    ))
                     .with_style(
                         UiComponentStyles::default().set_margin(Coords::default().bottom(10.)),
                     )
@@ -3144,7 +3152,7 @@ impl SettingsWidget for CustomAppIconWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "customize custom app icon icons dock cmd tab app switcher"
+        "customize custom app icon icons dock cmd tab app switcher 自定义应用图标 程序坞"
     }
 
     fn render(
@@ -3219,7 +3227,7 @@ impl SettingsWidget for CustomAppIconWidget {
                     appearance
                         .ui_builder()
                         .wrappable_text(
-                            "You may need to restart Warp for MacOS to apply the preferred icon style.",
+                            tr("You may need to restart Warp for MacOS to apply the preferred icon style."),
                             true,
                         )
                         .with_style(UiComponentStyles {
@@ -3260,7 +3268,7 @@ impl SettingsWidget for CustomWindowSizeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "open windows with custom size"
+        "open windows with custom size 以自定义尺寸打开新窗口 窗口大小 行数 列数"
     }
 
     fn render(
@@ -3383,7 +3391,7 @@ impl SettingsWidget for WindowOpacityWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "window opacity transparency"
+        "window opacity transparency 窗口不透明度 窗口透明度"
     }
 
     fn render(
@@ -3412,7 +3420,7 @@ impl SettingsWidget for WindowOpacityWidget {
                 .with_child(
                     Container::new(
                         FormattedTextElement::from_str(
-                            "Transparency is not supported with your graphics drivers.",
+                            tr("Transparency is not supported with your graphics drivers."),
                             appearance.ui_font_family(),
                             appearance.ui_font_size(),
                         )
@@ -3427,7 +3435,7 @@ impl SettingsWidget for WindowOpacityWidget {
 
         let opacity_value = *window_settings.background_opacity;
         let mut col = Flex::column().with_child(render_body_item::<AppearancePageAction>(
-            format!("Window Opacity: {opacity_value}"),
+            format!("{} {opacity_value}", tr("Window Opacity:")),
             // TODO(CORE-3384) add AdditionalInfo here.
             None,
             LocalOnlyIconState::for_setting(
@@ -3463,7 +3471,7 @@ impl SettingsWidget for WindowOpacityWidget {
             // Skip showing the warning for OpenGL since WGPU often incorrectly reports it as not
             // supporting alpha.
             if !window.supports_transparency() && window.graphics_backend() != GraphicsBackend::Gl {
-                let mut message = Cow::Borrowed(
+                let mut message = tr(
                     "The selected graphics settings may not support rendering transparent windows.",
                 );
                 let gpu_settings = GPUSettings::as_ref(app);
@@ -3475,10 +3483,10 @@ impl SettingsWidget for WindowOpacityWidget {
                         .preferred_backend
                         .is_supported_on_current_platform()
                 {
-                    message.to_mut().push_str(
+                    message.to_mut().push_str(&tr(
                         " Try changing the settings for the graphics backend or integrated GPU in \
                         Features > System.",
-                    );
+                    ));
                 }
 
                 col.add_child(
@@ -3510,7 +3518,7 @@ impl SettingsWidget for WindowBlurWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "window blur radius"
+        "window blur radius 窗口模糊半径"
     }
 
     fn render(
@@ -3532,7 +3540,7 @@ impl SettingsWidget for WindowBlurWidget {
 
         Flex::column()
             .with_child(render_body_item::<AppearancePageAction>(
-                format!("Window Blur Radius: {blur_value}"),
+                format!("{} {blur_value}", tr("Window Blur Radius:")),
                 Some(label_info),
                 LocalOnlyIconState::for_setting(
                     BackgroundBlurRadius::storage_key(),
@@ -3574,7 +3582,7 @@ impl SettingsWidget for WindowBackdropWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "window backdrop material blur acrylic mica"
+        "window backdrop material blur acrylic mica 窗口背景材质 云母 亚克力"
     }
 
     fn render(
@@ -3605,7 +3613,7 @@ impl SettingsWidget for WindowBackdropWidget {
             col.add_child(
                 Container::new(
                     FormattedTextElement::from_str(
-                        "The selected hardware may not support rendering transparent windows.",
+                        tr("The selected hardware may not support rendering transparent windows."),
                         appearance.ui_font_family(),
                         appearance.ui_font_size(),
                     )
@@ -3629,7 +3637,8 @@ impl SettingsWidget for ToolsPanelStateScopeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "left tools panel open closed across tabs file tree project explorer global search warp drive conversation list"
+        "left tools panel open closed across tabs file tree project explorer global search warp \
+         drive conversation list 工具面板在各标签页间保持可见性一致"
     }
 
     fn render(
@@ -3679,7 +3688,8 @@ impl SettingsWidget for ToolsPanelProjectExplorerWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "tools panel tabs file explorer project explorer file tree left panel visibility"
+        "tools panel tabs file explorer project explorer file tree left panel visibility \
+         工具面板 项目浏览器 文件树"
     }
 
     fn render(
@@ -3719,7 +3729,8 @@ impl SettingsWidget for ToolsPanelConversationHistoryWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "tools panel tabs conversation history agent conversations left panel visibility"
+        "tools panel tabs conversation history agent conversations left panel visibility \
+         工具面板 智能体会话历史 对话记录"
     }
 
     fn render(
@@ -3759,7 +3770,7 @@ impl SettingsWidget for ToolsPanelGlobalSearchWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "tools panel tabs global file search left panel visibility"
+        "tools panel tabs global file search left panel visibility 工具面板 全局搜索 全局文件搜索"
     }
 
     fn render(
@@ -3798,7 +3809,7 @@ impl SettingsWidget for ToolsPanelWarpDriveWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "tools panel tabs warp drive left panel visibility"
+        "tools panel tabs warp drive left panel visibility 工具面板 云盘"
     }
 
     fn render(
@@ -3843,7 +3854,8 @@ impl SettingsWidget for InputTypeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "input type warp universal classic style prompt terminal ai developer mode interface shell chips ps1"
+        "input type warp universal classic style prompt terminal ai developer mode interface shell \
+         chips ps1 输入类型 输入框 终端"
     }
 
     fn render(
@@ -3897,7 +3909,8 @@ impl SettingsWidget for InputModeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "input mode input position pinned top bottom classic waterfall reverse"
+        "input mode input position pinned top bottom classic waterfall reverse \
+         输入位置 输入框 固定在底部 固定在顶部 从顶部开始 经典模式 反向模式"
     }
 
     fn render(
@@ -3929,7 +3942,7 @@ impl SettingsWidget for LanguageWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "language locale english chinese simplified 简体中文 语言 interface i18n"
+        "language locale english chinese simplified 简体中文 语言 interface i18n 界面语言 英文"
     }
 
     fn render(
@@ -3959,7 +3972,7 @@ impl SettingsWidget for PromptWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "prompt ps1 terminal warp shell custom"
+        "prompt ps1 terminal warp shell custom 自定义终端提示符"
     }
 
     fn render(
@@ -4047,7 +4060,7 @@ impl SettingsWidget for DimInactivePanesWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "dim inactive panes"
+        "dim inactive panes 弱化非活动窗格 调暗"
     }
 
     fn render(
@@ -4090,7 +4103,7 @@ impl SettingsWidget for FocusFollowsMouseWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "focus follows mouse"
+        "focus follows mouse 焦点跟随鼠标 窗格"
     }
 
     fn render(
@@ -4133,7 +4146,7 @@ impl SettingsWidget for CompactModeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "compact mode spacing padding"
+        "compact mode spacing padding 紧凑模式 命令块 间距"
     }
 
     fn render(
@@ -4181,7 +4194,7 @@ impl SettingsWidget for JumpToBottomOfBlockWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "jump to bottom of block button"
+        "jump to bottom of block button 显示 跳到块底部 按钮 命令块"
     }
 
     fn render(
@@ -4230,7 +4243,7 @@ impl SettingsWidget for ShowBlockDividersWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "show block dividers"
+        "show block dividers 显示块分隔线 命令块"
     }
 
     fn render(
@@ -4275,7 +4288,7 @@ impl SettingsWidget for AIFontWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "text agent ai font family font size monospace"
+        "text agent ai font family font size monospace 智能体字体 等宽 与终端一致"
     }
 
     fn render(
@@ -4324,7 +4337,7 @@ impl SettingsWidget for AIFontWidget {
         ai_font_row.add_child(
             appearance
                 .ui_builder()
-                .span("Match terminal".to_string())
+                .span(tr("Match terminal"))
                 .build()
                 .with_margin_left(2.)
                 .with_margin_right(16.)
@@ -4352,7 +4365,7 @@ impl TerminalFontWidget {
         line_height.add_child(
             appearance
                 .ui_builder()
-                .label("Line height".to_string())
+                .label(tr("Line height"))
                 .with_style(UiComponentStyles {
                     margin: Some(Coords {
                         left: 12.,
@@ -4419,7 +4432,7 @@ impl TerminalFontWidget {
                     font_size: Some(appearance.ui_font_size() * 0.8),
                     ..Default::default()
                 })
-                .with_text_label("Reset to default".to_string());
+                .with_text_label(tr("Reset to default").into_owned());
 
             button
                 .build()
@@ -4436,7 +4449,8 @@ impl SettingsWidget for TerminalFontWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "text terminal font family font size line height monospace"
+        "text terminal font family font size line height monospace \
+         终端字体 字体大小 字号 字重 行高 等宽 系统字体"
     }
 
     fn render(
@@ -4493,7 +4507,7 @@ impl SettingsWidget for TerminalFontWidget {
                             1.,
                             appearance
                                 .ui_builder()
-                                .span("View all available system fonts".to_string())
+                                .span(tr("View all available system fonts"))
                                 .build()
                                 .with_margin_left(2.)
                                 .finish(),
@@ -4514,7 +4528,7 @@ impl SettingsWidget for TerminalFontWidget {
         font_weight.add_child(
             appearance
                 .ui_builder()
-                .label("Font weight".to_string())
+                .label(tr("Font weight"))
                 .with_style(UiComponentStyles {
                     font_size: Some(CONTENT_FONT_SIZE),
                     ..Default::default()
@@ -4537,7 +4551,7 @@ impl SettingsWidget for TerminalFontWidget {
         font_size.add_child(
             appearance
                 .ui_builder()
-                .label("Font size (px)".to_string())
+                .label(tr("Font size (px)"))
                 .with_style(UiComponentStyles {
                     margin: Some(Coords {
                         left: 2.,
@@ -4599,7 +4613,7 @@ impl SettingsWidget for TerminalFallbackFontWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "text terminal fallback font family missing glyph chinese cjk"
+        "text terminal fallback font family missing glyph chinese cjk 回退字体 备用字体 中文 缺字"
     }
 
     fn render(
@@ -4626,7 +4640,7 @@ impl SettingsWidget for TerminalFallbackFontWidget {
             .with_child(
                 appearance
                     .ui_builder()
-                    .span("Used for characters missing from the terminal font.".to_string())
+                    .span(tr("Used for characters missing from the terminal font."))
                     .build()
                     .finish(),
             )
@@ -4643,7 +4657,7 @@ impl SettingsWidget for NotebookFontSizeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "text notebook font size"
+        "text notebook font size 笔记本字号 笔记本字体大小 与终端一致"
     }
 
     fn render(
@@ -4662,7 +4676,7 @@ impl SettingsWidget for NotebookFontSizeWidget {
                         Align::new(
                             appearance
                                 .ui_builder()
-                                .span("Notebook font size".to_string())
+                                .span(tr("Notebook font size"))
                                 .build()
                                 .with_margin_right(16.)
                                 .finish(),
@@ -4688,7 +4702,7 @@ impl SettingsWidget for NotebookFontSizeWidget {
                 .with_child(
                     appearance
                         .ui_builder()
-                        .span("Match terminal".to_string())
+                        .span(tr("Match terminal"))
                         .build()
                         .with_margin_left(2.)
                         .with_margin_right(16.)
@@ -4735,7 +4749,7 @@ impl SettingsWidget for ThinStrokesWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "text thin strokes high dpi"
+        "text thin strokes high dpi 使用细笔画 高分辨率"
     }
 
     fn render(
@@ -4768,7 +4782,7 @@ impl SettingsWidget for MinimumContrastWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "text minimum contrast high"
+        "text minimum contrast high 强制最低对比度"
     }
 
     fn render(
@@ -4804,7 +4818,7 @@ impl SettingsWidget for LigaturesWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "text font ligatures"
+        "text font ligatures 在终端中显示连字 字体"
     }
 
     fn render(
@@ -4866,7 +4880,7 @@ impl SettingsWidget for CursorTypeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "cursor shape cursor type block bar beam underline"
+        "cursor shape cursor type block bar beam underline 光标样式 光标形状 竖线 块 下划线"
     }
 
     fn render(
@@ -4897,7 +4911,7 @@ impl SettingsWidget for CursorTypeWidget {
                     .with_child(
                         appearance
                             .ui_builder()
-                            .span("Cursor type is disabled in Vim mode".to_string())
+                            .span(tr("Cursor type is disabled in Vim mode"))
                             .build()
                             .finish(),
                     )
@@ -4908,7 +4922,9 @@ impl SettingsWidget for CursorTypeWidget {
                         self.radio_buttons_states.clone(),
                         cursor_display_types
                             .iter()
-                            .map(|x| RadioButtonItem::text(x.to_string()))
+                            .map(|cursor| {
+                                RadioButtonItem::text(tr(&cursor.to_string()).into_owned())
+                            })
                             .collect(),
                         self.radio_state.clone(),
                         Some(cursor_display_type.value().to_index()),
@@ -4939,7 +4955,7 @@ impl SettingsWidget for BlinkingCursorWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "blinking cursor"
+        "blinking cursor 光标闪烁 闪烁光标"
     }
 
     fn render(
@@ -4982,7 +4998,7 @@ impl SettingsWidget for TabCloseButtonPositionWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "tab bar close button position left right"
+        "tab bar close button position left right 标签页关闭按钮位置 左侧 右侧"
     }
 
     fn render(
@@ -5017,7 +5033,7 @@ impl SettingsWidget for TabIndicatorWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "tab indicator"
+        "tab indicator 显示标签页指示器"
     }
 
     fn render(
@@ -5062,7 +5078,7 @@ impl SettingsWidget for PreserveActiveTabColorWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "tab color preserve new inherit active"
+        "tab color preserve new inherit active 为新标签页保留活动标签页颜色"
     }
 
     fn render(
@@ -5107,7 +5123,7 @@ impl SettingsWidget for VerticalTabsWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "vertical tabs sidebar layout"
+        "vertical tabs sidebar layout 使用竖排标签页布局 垂直标签页 侧边栏"
     }
 
     fn render(
@@ -5152,7 +5168,7 @@ impl SettingsWidget for ShowVerticalTabPanelInRestoredWindowsWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "vertical tabs panel restore window session snapshot"
+        "vertical tabs panel restore window session snapshot 在恢复的窗口中显示竖排标签页面板"
     }
 
     fn render(
@@ -5202,7 +5218,8 @@ impl SettingsWidget for HideTitleBarSearchBarInVerticalTabsWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "hide title bar search bar vertical tabs chrome minimal"
+        "hide title bar search bar vertical tabs chrome minimal \
+         在竖排标签页布局中隐藏搜索栏 标题栏"
     }
 
     fn render(
@@ -5252,7 +5269,8 @@ impl SettingsWidget for UseLatestUserPromptAsConversationTitleInTabNamesWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "latest user prompt conversation title tab names vertical tabs oz third-party agent"
+        "latest user prompt conversation title tab names vertical tabs oz third-party agent \
+         在标签页名称中使用最新用户输入作为会话标题 竖排标签页"
     }
 
     fn render(
@@ -5303,7 +5321,8 @@ impl SettingsWidget for EditToolbarWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "edit toolbar header panel buttons configure arrange layout chip chips rearrange re-arrange customize"
+        "edit toolbar header panel buttons configure arrange layout chip chips rearrange \
+         re-arrange customize 顶栏工具栏布局 自定义按钮"
     }
 
     fn render(
@@ -5403,7 +5422,7 @@ impl SettingsWidget for DirectoryTabColorsWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "directory tab color folder codebase repo"
+        "directory tab color folder codebase repo 目录标签页颜色 文件夹 仓库"
     }
 
     fn render(
@@ -5419,7 +5438,7 @@ impl SettingsWidget for DirectoryTabColorsWidget {
             .with_spacing(4.)
             .with_child(
                 Text::new(
-                    "Directory tab colors",
+                    tr("Directory tab colors"),
                     appearance.ui_font_family(),
                     appearance.ui_font_size(),
                 )
@@ -5429,7 +5448,7 @@ impl SettingsWidget for DirectoryTabColorsWidget {
             )
             .with_child(
                 Text::new(
-                    "Automatically color tabs based on the directory or repo you're working in.",
+                    tr("Automatically color tabs based on the directory or repo you're working in."),
                     appearance.ui_font_family(),
                     appearance.ui_font_size(),
                 )
@@ -5488,8 +5507,8 @@ impl SettingsWidget for DirectoryTabColorsWidget {
                 };
                 let is_selected = current_color == tab_color;
                 let tooltip_text = match ansi_id {
-                    None => "Default (no color)".to_string(),
-                    Some(id) => id.to_string(),
+                    None => tr("Default (no color)").into_owned(),
+                    Some(id) => tr(&id.to_string()).into_owned(),
                 };
                 let dir_path_clone = PathBuf::from(&dir_path);
 
@@ -5558,7 +5577,7 @@ impl SettingsWidget for ZenModeWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "zen mode minimal tab bar window decoration"
+        "zen mode minimal tab bar window decoration 显示标签栏 全屏 悬停 禅模式"
     }
 
     fn render(
@@ -5594,7 +5613,7 @@ impl SettingsWidget for AltScreenPaddingWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "alt screen padding border space vim"
+        "alt screen padding border space vim 在全屏应用中使用自定义内边距 统一内边距"
     }
 
     fn render(
@@ -5667,7 +5686,7 @@ impl SettingsWidget for AltScreenPaddingWidget {
                     Container::new(
                         Align::new(
                             Text::new(
-                                "Uniform padding (px)",
+                                tr("Uniform padding (px)"),
                                 appearance.ui_font_family(),
                                 appearance.ui_font_size(),
                             )
@@ -5700,7 +5719,7 @@ impl SettingsWidget for ZoomLevelWidget {
     type View = AppearanceSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "zoom level zoom size scale"
+        "zoom level zoom size scale 缩放级别 界面缩放"
     }
 
     fn render(
@@ -5771,3 +5790,7 @@ impl From<ViewHandle<AppearanceSettingsPageView>> for SettingsPageViewHandle {
         SettingsPageViewHandle::Appearance(view_handle)
     }
 }
+
+#[cfg(test)]
+#[path = "appearance_page_tests.rs"]
+mod tests;

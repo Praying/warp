@@ -25,6 +25,7 @@ use super::{
 };
 use crate::auth::auth_manager::{AuthManager, AuthManagerEvent};
 use crate::drive::settings::WarpDriveSettings;
+use crate::i18n::tr;
 
 #[derive(Debug, Clone)]
 pub enum WarpDriveSettingsPageAction {
@@ -153,7 +154,7 @@ impl SettingsWidget for WarpDriveHeaderWidget {
     type View = WarpDriveSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "warp drive sign up"
+        "warp drive sign up 注册 账户"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -173,7 +174,7 @@ impl SettingsWidget for WarpDriveHeaderWidget {
 
         let message = Container::new(
             Text::new_inline(
-                "To use Warp Drive, please create an account.".to_string(),
+                tr("To use Warp Drive, please create an account.").into_owned(),
                 appearance.ui_font_family(),
                 14.,
             )
@@ -205,7 +206,7 @@ impl SettingsWidget for WarpDriveHeaderWidget {
                     }),
                     ..Default::default()
                 })
-                .with_text_label("Sign up".to_owned())
+                .with_text_label(tr("Sign up").into_owned())
                 .build()
                 .on_click(move |ctx, _, _| {
                     ctx.dispatch_typed_action(WarpDriveSettingsPageAction::SignUp);
@@ -236,7 +237,7 @@ impl SettingsWidget for WarpDriveToggleWidget {
     type View = WarpDriveSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "warp drive tools panel command palette search workflows prompts notebooks environment variables"
+        "warp drive tools panel command palette search workflows prompts notebooks environment variables 工具面板 命令面板 工作流 提示词 笔记本 环境变量"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {

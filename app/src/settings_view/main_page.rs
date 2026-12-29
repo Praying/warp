@@ -45,6 +45,7 @@ use crate::TelemetryEvent;
 use crate::auth::auth_manager::{AuthManager, LoginGatedFeature};
 use crate::auth::auth_view_modal::AuthViewVariant;
 use crate::autoupdate::{self, AutoupdateStage, AutoupdateState};
+use crate::i18n::tr;
 #[cfg(not(target_family = "wasm"))]
 use crate::settings::IapRoutingSettings;
 use crate::settings::cloud_preferences::CloudPreferencesSettings;
@@ -375,7 +376,7 @@ impl AccountWidget {
                 self.ui_state_handles.anonymous_user_sign_up_button.clone(),
             )
             .with_style(button_styles)
-            .with_text_label("Sign up".to_owned())
+            .with_text_label(tr("Sign up").into_owned())
             .build()
             .on_click(move |ctx, _, _| {
                 ctx.dispatch_typed_action(MainPageAction::SignupAnonymousUser);
@@ -402,7 +403,7 @@ impl AccountWidget {
                     .with_text_and_icon_label(
                         TextAndIcon::new(
                             TextAndIconAlignment::IconFirst,
-                            "Compare plans",
+                            tr("Compare plans").into_owned(),
                             Icon::CoinsStacked.to_warpui_icon(appearance.theme().accent()),
                             MainAxisSize::Min,
                             MainAxisAlignment::Center,
@@ -471,6 +472,11 @@ impl AccountWidget {
         }
 
         let display_name = auth_state.username_for_display().map(|screen_name| {
+            let screen_name = if auth_state.using_local_credentials() {
+                tr(&screen_name).into_owned()
+            } else {
+                screen_name
+            };
             let email = auth_state.user_email();
             match email {
                 Some(email) => {
@@ -541,7 +547,7 @@ impl AccountWidget {
                         appearance
                             .ui_builder()
                             .link(
-                                "Contact support".into(),
+                                tr("Contact support").into_owned(),
                                 Some("mailto:support@warp.dev".into()),
                                 None,
                                 self.ui_state_handles.enterprise_contact_us_link.clone(),
@@ -558,7 +564,7 @@ impl AccountWidget {
                             appearance
                                 .ui_builder()
                                 .link(
-                                    "Manage billing".into(),
+                                    tr("Manage billing").into_owned(),
                                     None,
                                     Some(Box::new(move |ctx| {
                                         ctx.dispatch_typed_action(
@@ -590,7 +596,7 @@ impl AccountWidget {
                             appearance
                                 .ui_builder()
                                 .link(
-                                    description.into(),
+                                    tr(description).into_owned(),
                                     None,
                                     Some(Box::new(move |ctx| {
                                         ctx.dispatch_typed_action(MainPageAction::Upgrade {
@@ -613,7 +619,7 @@ impl AccountWidget {
                 appearance
                     .ui_builder()
                     .link(
-                        "Compare plans".into(),
+                        tr("Compare plans").into_owned(),
                         None,
                         Some(Box::new(move |ctx| {
                             ctx.dispatch_typed_action(MainPageAction::Upgrade {
@@ -648,7 +654,7 @@ impl SettingsWidget for AccountWidget {
     type View = MainSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "account sign up"
+        "account sign up 账户 帐户 注册 套餐 账单"
     }
 
     fn render(
@@ -713,7 +719,7 @@ impl SettingsWidget for SettingsSyncWidget {
     type View = MainSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "settings sync"
+        "settings sync 设置同步"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -878,7 +884,7 @@ impl VersionInfoWidget {
                     1.0,
                     Align::new(
                         Text::new_inline(
-                            "Version".to_string(),
+                            tr("Version").into_owned(),
                             appearance.ui_font_family(),
                             REGULAR_TEXT_FONT_SIZE,
                         )
@@ -895,7 +901,7 @@ impl VersionInfoWidget {
                 appearance
                     .ui_builder()
                     .link(
-                        call_to_action_content.text.into(),
+                        tr(call_to_action_content.text).into_owned(),
                         None,
                         Some(Box::new(move |ctx| {
                             ctx.dispatch_typed_action(call_to_action_content.action.clone());
@@ -952,7 +958,7 @@ impl VersionInfoWidget {
         if let Some(status_content) = status_content {
             second_row.add_child(
                 Text::new_inline(
-                    status_content.text.to_string(),
+                    tr(status_content.text).into_owned(),
                     appearance.ui_font_family(),
                     REGULAR_TEXT_FONT_SIZE,
                 )
@@ -976,7 +982,7 @@ impl SettingsWidget for VersionInfoWidget {
     type View = MainSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "version update"
+        "version update 版本 更新"
     }
 
     fn render(
@@ -1006,7 +1012,7 @@ impl LogoutWidget {
         appearance
             .ui_builder()
             .button(ButtonVariant::Secondary, self.mouse_state.clone())
-            .with_text_label(LOG_OUT_TEXT.into())
+            .with_text_label(tr(LOG_OUT_TEXT).into_owned())
             .with_style(UiComponentStyles {
                 font_size: Some(14.),
                 padding: Some(Coords::uniform(8.).left(32.).right(32.)),
@@ -1174,7 +1180,7 @@ impl SettingsWidget for LogoutWidget {
     type View = MainSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "sign out log out logout"
+        "sign out log out logout 退出登录 登出 注销"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {

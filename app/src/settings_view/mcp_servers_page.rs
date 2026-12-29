@@ -16,6 +16,7 @@ use crate::ai::mcp::{
     FileBasedMCPManager, TemplatableMCPServerInstallation, TemplatableMCPServerManager,
 };
 use crate::cloud_object::Space;
+use crate::i18n::tr;
 use crate::modal::{Modal, ModalViewState};
 use crate::server::cloud_objects::update_manager::InitiatedBy;
 use crate::settings_view::SettingsSection;
@@ -149,8 +150,10 @@ impl MCPServersSettingsPageView {
         ctx: &mut ViewContext<Self>,
     ) {
         let message = match server_name {
-            Some(name) => format!("Successfully logged out of {name} MCP server"),
-            None => "Successfully logged out of MCP server".to_string(),
+            Some(name) => {
+                tr("Successfully logged out of {name} MCP server").replace("{name}", &name)
+            }
+            None => tr("Successfully logged out of MCP server").into_owned(),
         };
         match item_id {
             ServerCardItemId::TemplatableMCP(_) => {
@@ -316,7 +319,8 @@ impl MCPServersSettingsPageView {
                 "Ignoring MCP deeplink autoinstall for '{autoinstall_param}': installation modal already open"
             );
             self.add_error_toast(
-                "Finish the current MCP install before opening another install link.".to_string(),
+                tr("Finish the current MCP install before opening another install link.")
+                    .into_owned(),
                 ctx,
             );
             return;
@@ -331,7 +335,10 @@ impl MCPServersSettingsPageView {
             log::warn!(
                 "Unrecognized autoinstall value '{autoinstall_param}': no matching gallery item found"
             );
-            self.add_error_toast(format!("Unknown MCP server '{autoinstall_param}'"), ctx);
+            self.add_error_toast(
+                tr("Unknown MCP server '{name}'").replace("{name}", autoinstall_param),
+                ctx,
+            );
             return;
         };
 
@@ -359,7 +366,8 @@ impl MCPServersSettingsPageView {
             // gallery entry cannot be turned into a valid template. Surface the
             // failure to the user rather than silently returning.
             self.add_error_toast(
-                format!("MCP server '{gallery_title}' cannot be installed from this link."),
+                tr("MCP server '{name}' cannot be installed from this link.")
+                    .replace("{name}", &gallery_title),
                 ctx,
             );
             return;
@@ -572,7 +580,7 @@ impl SettingsWidget for MCPServersSettingsWidget {
     type View = MCPServersSettingsPageView;
 
     fn search_terms(&self) -> &str {
-        "mcp servers"
+        "mcp servers 服务器 添加 共享 第三方智能体 自动启动"
     }
 
     fn render(

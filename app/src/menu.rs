@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::marker::PhantomData;
 use std::ops::{Deref, DerefMut};
@@ -281,6 +282,8 @@ pub type PinnedHeaderBuilder = dyn Fn(&AppContext) -> Box<dyn Element>;
 #[derive(Clone)]
 pub enum MenuItemLabel {
     Text(String),
+    /// A name or value supplied by the user or the system, even if it matches a translation key.
+    Verbatim(String),
     // A label that can take up multiple lines. Doesn't support submenus yet.
     MultilineText {
         label: String,
@@ -311,6 +314,7 @@ impl std::fmt::Debug for MenuItemLabel {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Text(arg0) => f.debug_tuple("Text").field(arg0).finish(),
+            Self::Verbatim(label) => f.debug_tuple("Verbatim").field(label).finish(),
             Self::MultilineText { label, max_lines } => f
                 .debug_struct("MultilineText")
                 .field("label", label)
@@ -356,11 +360,18 @@ impl Default for MenuItemLabel {
 impl MenuItemLabel {
     fn label(&self) -> Option<&str> {
         match self {
-            Self::Text(label) => Some(label),
+            Self::Text(label) | Self::Verbatim(label) => Some(label),
             Self::MultilineText { label, .. } => Some(label),
             Self::StackedText { primary_text, .. } => Some(primary_text),
             Self::Custom { label, .. } => label.as_deref(),
             _ => None,
+        }
+    }
+
+    fn display_label(&self) -> Cow<'_, str> {
+        match self {
+            Self::Verbatim(label) => Cow::Borrowed(label),
+            _ => tr(self.label().unwrap_or_default()),
         }
     }
 
@@ -381,10 +392,11 @@ impl MenuItemLabel {
         app: &AppContext,
     ) -> Box<dyn Element> {
         match self {
-            Self::Text(label) => {
-                let mut text = Text::new_inline(tr(label).into_owned(), font_family, font_size)
-                    .with_color(primary_color.into())
-                    .autosize_text(MINIMUM_MENU_ITEM_FONT_SIZE);
+            Self::Text(_) | Self::Verbatim(_) => {
+                let mut text =
+                    Text::new_inline(self.display_label().into_owned(), font_family, font_size)
+                        .with_color(primary_color.into())
+                        .autosize_text(MINIMUM_MENU_ITEM_FONT_SIZE);
                 if let Some(config) = clip_config {
                     text = text.with_clip(config).soft_wrap(false);
                 }
@@ -621,6 +633,10 @@ impl<A: Action + Clone> MenuItemFields<A> {
 
     pub fn new<T: Into<String>>(label: T) -> Self {
         Self::from_label(MenuItemLabel::Text(label.into()))
+    }
+
+    pub(crate) fn new_verbatim(label: impl Into<String>) -> Self {
+        Self::from_label(MenuItemLabel::Verbatim(label.into()))
     }
 
     pub fn new_submenu<T: Into<String>>(label: T) -> Self {
@@ -872,13 +888,19 @@ impl AnyMenuItemFields {
         self.element.label().unwrap_or_default()
     }
 
+    pub(crate) fn display_label(&self) -> Cow<'_, str> {
+        self.element.display_label()
+    }
+
     pub fn is_disabled(&self) -> bool {
         self.disabled
     }
 
     pub fn get_a11y_text(&self) -> &str {
         match &self.element {
-            MenuItemLabel::Text(label) | MenuItemLabel::MultilineText { label, .. } => label,
+            MenuItemLabel::Text(label)
+            | MenuItemLabel::Verbatim(label)
+            | MenuItemLabel::MultilineText { label, .. } => label,
             MenuItemLabel::Icon { alt_text, .. } => alt_text,
             MenuItemLabel::LabeledText { primary_text, .. } => primary_text,
             MenuItemLabel::StackedText { primary_text, .. } => primary_text,
@@ -2079,7 +2101,10 @@ impl AnySubMenu {
         let selected_item = selected_item.as_ref();
         if let Some(index) = self.items.iter().position(|item| match item {
             AnyMenuItem::Item(AnyMenuItemFields {
-                element: MenuItemLabel::Text(label) | MenuItemLabel::MultilineText { label, .. },
+                element:
+                    MenuItemLabel::Text(label)
+                    | MenuItemLabel::Verbatim(label)
+                    | MenuItemLabel::MultilineText { label, .. },
                 ..
             }) => selected_item == label,
             _ => false,

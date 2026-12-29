@@ -107,7 +107,7 @@ impl SetDefaultModelModalBody {
             .iter()
             .enumerate()
             .map(|(index, (_, label))| {
-                DropdownItem::new(
+                DropdownItem::new_verbatim(
                     label.clone(),
                     SetDefaultModelModalBodyAction::SelectModel(index),
                 )

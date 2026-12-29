@@ -19,7 +19,6 @@ use warpui::{
     ViewHandle, WeakViewHandle,
 };
 
-use crate::i18n::tr;
 use crate::menu::{Event as MenuEvent, Menu, MenuItem, MenuItemFields, MenuVariant};
 
 pub const TOP_MENU_BAR_HEIGHT: f32 = 30.;
@@ -163,6 +162,7 @@ pub struct Dropdown<A: DropdownItemAction = ()> {
 pub struct DropdownItem<A: DropdownItemAction = ()> {
     /// Text to display for the item
     pub display_text: String,
+    verbatim: bool,
     /// Constructor for the typed action object
     action: A,
     /// Custom font for the dropdown item
@@ -184,10 +184,19 @@ where
     {
         Self {
             display_text: display_text.into(),
+            verbatim: false,
             action,
             family_id: None,
             tooltip: None,
             clip_config: None,
+        }
+    }
+
+    /// Preserves user-defined names and identifiers in every interface language.
+    pub(crate) fn new_verbatim(display_text: impl Into<String>, action: A) -> Self {
+        Self {
+            verbatim: true,
+            ..Self::new(display_text, action)
         }
     }
 
@@ -219,10 +228,14 @@ where
     A: DropdownItemAction,
 {
     fn from(dropdown_item: &DropdownItem<A>) -> MenuItem<DropdownAction> {
-        let mut menu_item = MenuItemFields::new(dropdown_item.display_text.clone())
-            .with_on_select_action(DropdownAction::SelectActionAndClose(
-                dropdown_item.action.clone_box(),
-            ));
+        let mut menu_item = if dropdown_item.verbatim {
+            MenuItemFields::new_verbatim(&dropdown_item.display_text)
+        } else {
+            MenuItemFields::new(&dropdown_item.display_text)
+        }
+        .with_on_select_action(DropdownAction::SelectActionAndClose(
+            dropdown_item.action.clone_box(),
+        ));
         if let Some(tooltip) = &dropdown_item.tooltip {
             menu_item = menu_item.with_tooltip(tooltip.clone());
         }
@@ -640,7 +653,7 @@ where
                 let text = if let Some(formatter) = &self.menu_header_text_override {
                     formatter(label)
                 } else {
-                    tr(label).into_owned()
+                    fields.display_label().into_owned()
                 };
                 (text, fields.override_font_family())
             }

@@ -348,7 +348,8 @@ impl SettingsWidget for ExternalEditorCodeWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "code editor open files markdown AI conversations layout pane tab"
+        "code editor open files markdown AI conversations layout pane tab \
+         默认应用 外部编辑器 打开文件链接 编辑器布局 拆分窗格 新建标签页 查看器"
     }
 
     fn render(
@@ -374,7 +375,8 @@ impl SettingsWidget for AutoOpenCodeReviewPaneCodeWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "oz auto open code review pane panel agent mode change first time accepted diff view conversation"
+        "oz auto open code review pane panel agent mode change first time accepted diff view \
+         conversation 自动打开代码审查面板 首次接受更改"
     }
 
     fn render(
@@ -415,7 +417,7 @@ impl SettingsWidget for CodeReviewPanelToggleWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "code review panel right side diff git"
+        "code review panel right side diff git 显示代码审查按钮 面板"
     }
 
     fn render(
@@ -458,7 +460,8 @@ impl SettingsWidget for CodeReviewDiffStatsToggleWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "code review diff stats lines added removed counts"
+        "code review diff stats lines added removed counts \
+         在代码审查按钮上显示差异统计 新增 删除 行数"
     }
 
     fn render(
@@ -500,7 +503,7 @@ impl SettingsWidget for ProjectExplorerToggleWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "project explorer file tree left panel tools"
+        "project explorer file tree left panel tools 项目浏览器 文件树 工具面板"
     }
 
     fn render(
@@ -543,7 +546,7 @@ impl SettingsWidget for GlobalSearchToggleWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "global search file search left panel tools"
+        "global search file search left panel tools 全局文件搜索 全局搜索 工具面板"
     }
 
     fn render(
@@ -583,7 +586,7 @@ impl SettingsWidget for ShowHiddenFilesToggleWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "show hidden files dotfiles project explorer file tree"
+        "show hidden files dotfiles project explorer file tree 在项目浏览器中显示隐藏文件 文件树"
     }
 
     fn render(
@@ -625,7 +628,8 @@ impl SettingsWidget for FormatOnSaveToggleWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "format on save lsp language server formatting reformat editor"
+        "format on save lsp language server formatting reformat editor \
+         保存时格式化 自动格式化 语言服务器"
     }
 
     fn render(
@@ -668,7 +672,8 @@ impl SettingsWidget for AutoSaveToggleWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "auto save autosave automatically save editor files on type focus"
+        "auto save autosave automatically save editor files on type focus \
+         自动保存 编辑器 文件 焦点"
     }
 
     fn render(
@@ -709,7 +714,7 @@ impl SettingsWidget for CodeEditorLineNumberModeWidget {
     type View = EditorAndCodeReviewPageView;
 
     fn search_terms(&self) -> &str {
-        "line number numbers relative line vim gutter code editor"
+        "line number numbers relative line vim gutter code editor 代码编辑器行号 绝对行号 相对行号"
     }
 
     fn render(

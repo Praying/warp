@@ -24,6 +24,7 @@ use warpui::{AppContext, Element, Entity, SingletonEntity, TypedActionView, View
 
 use crate::ai::mcp::TemplatableMCPServerManager;
 use crate::cloud_object::{CloudObject, CloudObjectUuidLookup as _};
+use crate::i18n::tr;
 use crate::settings_view::mcp_servers::{ServerCardItemId, style};
 use crate::ui_components::avatar::{Avatar, AvatarContent, StatusElementTypes};
 use crate::ui_components::buttons::icon_button;
@@ -473,7 +474,7 @@ impl ServerCardView {
 
         if tools.is_empty() {
             return Text::new(
-                "No tools available".to_string(),
+                tr("No tools available"),
                 appearance.ui_font_family(),
                 appearance.ui_font_size(),
             )
@@ -495,7 +496,7 @@ impl ServerCardView {
                 .with_cross_axis_alignment(CrossAxisAlignment::Center)
                 .with_child(
                     Text::new(
-                        format!("{} tools available", tools.len()),
+                        tr("{count} tools available").replace("{count}", &tools.len().to_string()),
                         appearance.ui_font_family(),
                         appearance.ui_font_size(),
                     )
@@ -681,7 +682,7 @@ impl ServerCardView {
             info_column = info_column.with_child(
                 FormattedTextElement::new(
                     FormattedText::new([FormattedTextLine::Line(vec![
-                        FormattedTextFragment::plain_text(status_line.clone()),
+                        FormattedTextFragment::plain_text(tr(status_line)),
                     ])]),
                     appearance.ui_builder().ui_font_size(),
                     appearance.ui_font_family(),
@@ -726,7 +727,12 @@ impl ServerCardView {
         let ui_builder = appearance.ui_builder().clone();
 
         icon_button(appearance, icon, false, mouse_handle)
-            .with_tooltip(move || ui_builder.tool_tip(tooltip_text.clone()).build().finish())
+            .with_tooltip(move || {
+                ui_builder
+                    .tool_tip(tr(&tooltip_text).into_owned())
+                    .build()
+                    .finish()
+            })
             .build()
     }
 
@@ -811,7 +817,7 @@ impl ServerCardView {
                     ButtonVariant::Secondary,
                     self.mouse_handles.view_logs_button.clone(),
                 )
-                .with_centered_text_label("View logs".to_string())
+                .with_centered_text_label(tr("View logs").into_owned())
                 .build()
                 .on_click(move |ctx, _, _| {
                     ctx.dispatch_typed_action(ServerCardAction::ViewLogs(item_id))
@@ -827,7 +833,7 @@ impl ServerCardView {
                     ButtonVariant::Accent,
                     self.mouse_handles.edit_config_button.clone(),
                 )
-                .with_centered_text_label("Edit config".to_string())
+                .with_centered_text_label(tr("Edit config").into_owned())
                 .build()
                 .on_click(move |ctx, _, _| {
                     ctx.dispatch_typed_action(ServerCardAction::Edit(item_id));
@@ -843,7 +849,7 @@ impl ServerCardView {
                     ButtonVariant::Accent,
                     self.mouse_handles.setup_button.clone(),
                 )
-                .with_centered_text_label("Set up".to_string())
+                .with_centered_text_label(tr("Set up").into_owned())
                 .build()
                 .on_click(move |ctx, _, _| {
                     ctx.dispatch_typed_action(ServerCardAction::Install(item_id));

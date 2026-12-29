@@ -7,6 +7,8 @@ use warpui::elements::{
 use warpui::ui_components::button::ButtonVariant;
 use warpui::ui_components::components::{Coords, UiComponent, UiComponentStyles};
 
+use crate::i18n::tr;
+
 pub struct SettingsTab {
     pub label: String,
     pub mouse_state: MouseStateHandle,
@@ -61,7 +63,7 @@ where
             .ui_builder()
             .button(ButtonVariant::Link, tab.mouse_state)
             .with_style(tab_button_styles)
-            .with_text_label(tab.label.clone())
+            .with_text_label(tr(&tab.label).into_owned())
             .build()
             .on_click(move |ctx, _, _| {
                 on_select_clone(&tab.label, ctx);

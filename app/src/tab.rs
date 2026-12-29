@@ -37,8 +37,10 @@ use crate::ai::conversation_status_ui::{STATUS_ELEMENT_PADDING, render_status_el
 /// Tab module contains structures related to Tabs (such as TabData or TabComponent) that simplify
 /// the rendering and management of tabs in general.
 use crate::editor::EditorView;
+use crate::i18n::tr;
 use crate::launch_configs::launch_config::LaunchConfig;
 use crate::menu::{MenuAction, MenuItem, MenuItemFields};
+use crate::pane_group::pane::IPaneType;
 use crate::pane_group::{PaneGroup, PaneId};
 use crate::shell_indicator::ShellIndicatorType;
 use crate::terminal::shared_session::SharedSessionStatus;
@@ -1164,6 +1166,12 @@ impl<'a> TabComponent<'a> {
     ) -> Self {
         let appearance = Appearance::as_ref(ctx);
         let title = tab.pane_group.as_ref(ctx).display_title(ctx);
+        let pane_id = tab.pane_group.as_ref(ctx).focused_pane_id(ctx);
+        let title = if pane_id.pane_type() == IPaneType::Settings && title == "Settings" {
+            tr("Settings").into_owned()
+        } else {
+            title
+        };
 
         let active_pane_is_ambient_agent_session = tab
             .pane_group
@@ -1238,7 +1246,6 @@ impl<'a> TabComponent<'a> {
             .effective_opacity(window_id, ctx)
             .clamp(20, 100);
         let pane_group_id = tab.pane_group.id();
-        let pane_id = tab.pane_group.as_ref(ctx).focused_pane_id(ctx);
         let locator = PaneViewLocator {
             pane_group_id,
             pane_id,

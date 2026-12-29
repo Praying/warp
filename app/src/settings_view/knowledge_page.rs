@@ -23,6 +23,7 @@ use super::settings_page::{
     SettingsWidget, render_full_pane_width_ai_button,
 };
 use super::{SettingsAction, SettingsSection, ToggleSettingActionPair, flags};
+use crate::i18n::tr;
 use crate::settings::{AISettings, MemoryEnabled, RuleSuggestionsEnabled, WarpDriveContextEnabled};
 use crate::util::bindings;
 
@@ -204,7 +205,7 @@ impl SettingsWidget for RulesWidget {
     type View = KnowledgePageView;
 
     fn search_terms(&self) -> &str {
-        "fact memory memories rules conventions"
+        "fact memory memories rules conventions 规则 记忆 约定 知识库"
     }
 
     fn render(
@@ -226,9 +227,9 @@ impl SettingsWidget for RulesWidget {
 
         let rules_description = vec![
             FormattedTextFragment::plain_text(
-                "Rules help the Warp Agent follow your conventions, whether for codebases or specific workflows. ",
+                tr("Rules help the Warp Agent follow your conventions, whether for codebases or specific workflows. ").into_owned(),
             ),
-            FormattedTextFragment::hyperlink("Learn more", RULES_DOCS_URL),
+            FormattedTextFragment::hyperlink(tr("Learn more").into_owned(), RULES_DOCS_URL),
         ];
         let description = Container::new(
             FormattedTextElement::new(
@@ -266,7 +267,7 @@ impl SettingsWidget for SuggestedRulesWidget {
     type View = KnowledgePageView;
 
     fn search_terms(&self) -> &str {
-        "suggested rules suggest save"
+        "suggested rules suggest save 建议规则 推荐 保存"
     }
 
     fn render(
@@ -308,7 +309,7 @@ impl SettingsWidget for ManageRulesWidget {
     type View = KnowledgePageView;
 
     fn search_terms(&self) -> &str {
-        "manage rules rule collection"
+        "manage rules rule collection 管理规则 规则集合"
     }
 
     fn render(
@@ -336,7 +337,7 @@ impl SettingsWidget for WarpDriveContextWidget {
     type View = KnowledgePageView;
 
     fn search_terms(&self) -> &str {
-        "warp drive agent context contents personal team developer workflows environments notebooks environment variables"
+        "warp drive agent context contents personal team developer workflows environments notebooks environment variables 智能体 上下文 工作流 环境变量 笔记本"
     }
 
     fn render(

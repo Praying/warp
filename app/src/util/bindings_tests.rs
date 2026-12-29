@@ -1,10 +1,49 @@
 use warpui::App;
-use warpui::keymap::{EditableBinding, Keystroke, Trigger};
+use warpui::keymap::{DescriptionContext, EditableBinding, Keystroke, Trigger};
 use warpui::platform::OperatingSystem;
 
+use crate::i18n::{AppLanguage, set_language};
 use crate::terminal;
-use crate::util::bindings::{keybinding_name_to_display_string, trigger_to_keystroke};
+use crate::util::bindings::{
+    CommandBinding, filter_bindings_including_keystroke, keybinding_name_to_display_string,
+    trigger_to_keystroke,
+};
 use crate::workspace::WorkspaceAction;
+
+#[test]
+#[serial_test::serial(language)]
+fn binding_search_matches_both_chinese_and_english_descriptions() {
+    App::test((), |mut app| async move {
+        app.update(|ctx| {
+            ctx.register_editable_bindings([EditableBinding::new(
+                "workspace:show_settings",
+                "Settings",
+                WorkspaceAction::ShowSettings,
+            )]);
+            let lens = ctx.editable_bindings().next().unwrap();
+            let id = lens.id;
+            let bindings = [CommandBinding::from_editable_lens(lens, ctx)];
+            let find = |query| {
+                filter_bindings_including_keystroke(
+                    bindings.iter(),
+                    query,
+                    DescriptionContext::Default,
+                )
+                .next()
+                .map(|(_, binding)| (binding.id, binding.name.as_str()))
+            };
+
+            set_language(AppLanguage::SimplifiedChinese);
+            let translated = find("设置");
+            let original = find("settings");
+            set_language(AppLanguage::English);
+
+            assert_eq!(translated, Some((id, "workspace:show_settings")));
+            assert_eq!(original, translated);
+            assert_eq!(find("设置"), None);
+        });
+    });
+}
 
 #[test]
 fn test_keybinding_name_to_display_string() {

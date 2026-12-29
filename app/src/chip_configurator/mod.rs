@@ -28,6 +28,7 @@ use crate::ai::blocklist::agent_view::toolbar_item::AgentToolbarItemKind;
 use crate::context_chips::display_chip::{chip_container, udi_font_size};
 use crate::context_chips::renderer::{ChipDragState, Renderer as ContextChipRenderer};
 use crate::context_chips::{ChipAvailability, ContextChipKind, spacing};
+use crate::i18n::tr;
 
 const USED_CHIPS_POSITION_ID: &str = "chip_cfg_used";
 const LEFT_CHIPS_POSITION_ID: &str = "chip_cfg_left";
@@ -221,7 +222,7 @@ impl ControlItemRenderer {
         appearance: &Appearance,
     ) -> Box<dyn Element> {
         let font_size = udi_font_size(appearance);
-        let label = self.display_label().to_string();
+        let label = tr(self.display_label()).into_owned();
         let icon = self.display_icon();
         let is_dragging = matches!(drag_state, ChipDragState::Draggable { is_dragging: true });
         let mut hoverable = Hoverable::new(self.tooltip_state_handle.clone(), move |mouse_state| {

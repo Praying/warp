@@ -41,6 +41,7 @@ use crate::TelemetryEvent;
 use crate::ai::blocklist::agent_view::agent_input_footer::editor::{
     AgentToolbarEditorMode, AgentToolbarInlineEditor,
 };
+use crate::i18n::tr;
 use crate::menu::{MenuItem, MenuItemFields};
 use crate::settings::{
     AISettings, AISettingsChangedEvent, AutoDismissRichInputAfterSubmit,
@@ -194,7 +195,7 @@ impl CLIAgentsPageView {
 
                     dropdown.set_menu_header_text_override(|label| {
                         if label == "Other" {
-                            "Select coding agent".to_string()
+                            tr("Select coding agent").into_owned()
                         } else {
                             label.to_string()
                         }
@@ -418,7 +419,7 @@ impl SettingsWidget for CLIAgentWidget {
     type View = CLIAgentsPageView;
 
     fn search_terms(&self) -> &str {
-        "third party cli coding agent claude codex gemini toolbar footer quick actions show"
+        "third party cli coding agent claude codex gemini toolbar footer quick actions show 第三方 编码智能体 工具栏 快捷操作"
     }
 
     fn render(
@@ -441,12 +442,13 @@ impl SettingsWidget for CLIAgentWidget {
 
         let description_fragments = vec![
             FormattedTextFragment::plain_text(
-                "Show a toolbar with quick actions when running coding agents like ",
+                tr("Show a toolbar with quick actions when running coding agents like ")
+                    .into_owned(),
             ),
             FormattedTextFragment::inline_code("claude"),
             FormattedTextFragment::plain_text(", "),
             FormattedTextFragment::inline_code("codex"),
-            FormattedTextFragment::plain_text(", or "),
+            FormattedTextFragment::plain_text(tr(", or ").into_owned()),
             FormattedTextFragment::inline_code("gemini"),
             FormattedTextFragment::plain_text("."),
         ];
@@ -491,7 +493,7 @@ impl SettingsWidget for CLIAgentAutoToggleRichInputWidget {
     type View = CLIAgentsPageView;
 
     fn search_terms(&self) -> &str {
-        "third party cli coding agent rich input auto show hide status plugin"
+        "third party cli coding agent rich input auto show hide status plugin 第三方 智能体 富输入框 自动 显示 隐藏 状态 插件"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -553,7 +555,7 @@ impl SettingsWidget for CLIAgentAutoOpenRichInputWidget {
     type View = CLIAgentsPageView;
 
     fn search_terms(&self) -> &str {
-        "third party cli coding agent rich input auto open session start"
+        "third party cli coding agent rich input auto open session start 第三方 智能体 富输入框 自动打开 会话"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -591,7 +593,7 @@ impl SettingsWidget for CLIAgentAutoDismissRichInputWidget {
     type View = CLIAgentsPageView;
 
     fn search_terms(&self) -> &str {
-        "third party cli coding agent rich input auto dismiss prompt submission"
+        "third party cli coding agent rich input auto dismiss prompt submission 第三方 智能体 富输入框 提交后 自动关闭"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -629,7 +631,7 @@ impl SettingsWidget for CLIAgentSubmitRichInputWidget {
     type View = CLIAgentsPageView;
 
     fn search_terms(&self) -> &str {
-        "third party cli coding agent rich input submit ctrl enter newline"
+        "third party cli coding agent rich input submit ctrl enter newline 第三方 智能体 富输入框 提交 换行"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -664,7 +666,7 @@ impl SettingsWidget for CLIAgentCommandsWidget {
     type View = CLIAgentsPageView;
 
     fn search_terms(&self) -> &str {
-        "third party cli coding agent claude codex gemini toolbar commands regex patterns"
+        "third party cli coding agent claude codex gemini toolbar commands regex patterns 第三方 智能体 工具栏 命令 正则表达式"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {
@@ -685,7 +687,7 @@ impl SettingsWidget for CLIAgentCommandsWidget {
         list_column.add_child(
             appearance
                 .ui_builder()
-                .span("Commands that enable the toolbar".to_string())
+                .span(tr("Commands that enable the toolbar").into_owned())
                 .with_style(UiComponentStyles {
                     font_size: Some(CONTENT_FONT_SIZE),
                     ..Default::default()
@@ -768,7 +770,10 @@ impl SettingsWidget for CLIAgentCommandsWidget {
 
         let description = appearance
             .ui_builder()
-            .paragraph("Add regex patterns to show the coding agent toolbar for matching commands.")
+            .paragraph(
+                tr("Add regex patterns to show the coding agent toolbar for matching commands.")
+                    .into_owned(),
+            )
             .with_style(UiComponentStyles {
                 font_size: Some(appearance.ui_font_size()),
                 font_color: Some(styles::description_font_color(true, app).into()),
@@ -796,7 +801,7 @@ impl SettingsWidget for CLIAgentToolbarLayoutWidget {
     type View = CLIAgentsPageView;
 
     fn search_terms(&self) -> &str {
-        "third party cli coding agent toolbar layout chip chips rearrange re-arrange"
+        "third party cli coding agent toolbar layout chip chips rearrange re-arrange 第三方 智能体 工具栏 布局 排列"
     }
 
     fn should_render(&self, app: &AppContext) -> bool {

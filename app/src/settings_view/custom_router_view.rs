@@ -13,6 +13,7 @@ use warpui::{AppContext, Element, Entity, SingletonEntity, View, ViewContext, Vi
 
 use crate::ai::custom_model_routers::{CustomModelRouter, CustomModelRouting};
 use crate::ai::llms::LLMPreferences;
+use crate::i18n::tr;
 use crate::settings::AISettings;
 use crate::view_components::action_button::ActionButton;
 #[cfg(feature = "local_fs")]
@@ -195,7 +196,7 @@ impl View for CustomRouterView {
                 .finish(),
             )
             .with_child(
-                Text::new(type_label, appearance.ui_font_family(), 12.)
+                Text::new(tr(type_label), appearance.ui_font_family(), 12.)
                     .with_color(sub_color.into())
                     .finish(),
             )
@@ -310,9 +311,9 @@ fn render_targets_row(
             let rule_count = p.rules.len();
             if rule_count > 0 {
                 let label = if rule_count == 1 {
-                    "1 rule".to_string()
+                    tr("1 rule").into_owned()
                 } else {
-                    format!("{rule_count} rules")
+                    tr("{rule_count} rules").replace("{rule_count}", &rule_count.to_string())
                 };
                 flex.add_child(
                     Container::new(
@@ -340,7 +341,7 @@ fn model_display_name(model_id: &str, app: &AppContext) -> String {
 }
 
 fn render_model_line(
-    label: impl Into<String>,
+    label: &'static str,
     model_id: impl Into<String>,
     appearance: &Appearance,
     sub_color: warp_core::ui::theme::Fill,
@@ -349,7 +350,7 @@ fn render_model_line(
         .with_cross_axis_alignment(CrossAxisAlignment::Center)
         .with_child(
             Container::new(
-                Text::new(label.into(), appearance.ui_font_family(), 12.)
+                Text::new(tr(label), appearance.ui_font_family(), 12.)
                     .with_color(sub_color.into())
                     .finish(),
             )

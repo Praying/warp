@@ -55,6 +55,7 @@ use crate::context_chips::github_pr_display_text_from_url;
 use crate::drive::DriveObjectType;
 use crate::drive::cloud_object_styling::warp_drive_icon_color;
 use crate::editor::EditorView;
+use crate::i18n::tr;
 use crate::pane_group::pane::IPaneType;
 use crate::pane_group::{
     CodePane, NotebookPane, PaneGroup, PaneId, TabBarHoverIndex, TerminalPane, WorkflowPane,
@@ -3277,6 +3278,13 @@ fn render_group_header(props: GroupHeaderProps<'_>, app: &AppContext) -> Box<dyn
     let appearance = Appearance::as_ref(app);
     let theme = appearance.theme();
     let title = pane_group.display_title(app);
+    let title = if title == "Settings"
+        && pane_group.focused_pane_id(app).pane_type() == IPaneType::Settings
+    {
+        tr("Settings").into_owned()
+    } else {
+        title
+    };
     let title = if title.is_empty() {
         "Untitled tab".to_string()
     } else {
@@ -3758,7 +3766,9 @@ fn pane_display_title_and_subtitle(
     title: &str,
     secondary_title: &str,
 ) -> (String, String) {
-    if matches!(typed, TypedPane::Code(_)) && !title.is_empty() {
+    if matches!(typed, TypedPane::Settings) && title == "Settings" {
+        (tr("Settings").into_owned(), secondary_title.to_string())
+    } else if matches!(typed, TypedPane::Code(_)) && !title.is_empty() {
         let path = Path::new(title);
         let filename = path
             .file_name()
@@ -3952,6 +3962,8 @@ impl<'a> PaneProps<'a> {
         let pane_configuration = display_pane.pane_configuration();
         let pane_configuration = pane_configuration.as_ref(app);
         let typed = pane_group.resolve_pane_type(display_pane_id, app);
+        let display_title_override = display_title_override
+            .filter(|title| !(matches!(typed, TypedPane::Settings) && title == "Settings"));
         let (display_title, display_subtitle) = pane_display_title_and_subtitle(
             &typed,
             pane_configuration.title().trim(),

@@ -222,21 +222,25 @@ pub enum PaneEventWrapper {
 
 pub fn render_customer_type_badge(appearance: &Appearance, text: String) -> Box<dyn Element> {
     Container::new(
-        Text::new_inline(text, appearance.ui_font_family(), appearance.ui_font_size())
-            .with_color(
-                appearance
-                    .theme()
-                    .background()
-                    .blend(
-                        &appearance
-                            .theme()
-                            .foreground()
-                            .with_opacity(GREY_TEXT_OPACITY),
-                    )
-                    .into(),
-            )
-            .with_style(Properties::default().weight(Weight::Medium))
-            .finish(),
+        Text::new_inline(
+            tr(&text).into_owned(),
+            appearance.ui_font_family(),
+            appearance.ui_font_size(),
+        )
+        .with_color(
+            appearance
+                .theme()
+                .background()
+                .blend(
+                    &appearance
+                        .theme()
+                        .foreground()
+                        .with_opacity(GREY_TEXT_OPACITY),
+                )
+                .into(),
+        )
+        .with_style(Properties::default().weight(Weight::Medium))
+        .finish(),
     )
     .with_uniform_padding(4.)
     .with_background(
@@ -416,8 +420,8 @@ pub fn render_cta_line<A: Action + Clone>(
     let sub_text = theme.sub_text_color(theme.background());
     FormattedTextElement::new(
         FormattedText::new([FormattedTextLine::Line(vec![
-            FormattedTextFragment::hyperlink_action(link_text, action),
-            FormattedTextFragment::plain_text(format!(" {trailing_copy}")),
+            FormattedTextFragment::hyperlink_action(tr(link_text).into_owned(), action),
+            FormattedTextFragment::plain_text(format!(" {}", tr(trailing_copy))),
         ])]),
         font_size,
         appearance.ui_font_family(),
@@ -516,7 +520,7 @@ pub fn render_full_pane_width_ai_button(
                         1.,
                         appearance
                             .ui_builder()
-                            .wrappable_text(text.to_string(), true)
+                            .wrappable_text(tr(text).into_owned(), true)
                             .with_style(UiComponentStyles {
                                 font_size: Some(CONTENT_FONT_SIZE),
                                 font_color: Some(text_color),
@@ -641,9 +645,11 @@ pub fn render_info_icon<T: Clone + Action>(
     appearance: &Appearance,
     additional_info: AdditionalInfo<T>,
 ) -> Box<dyn Element> {
-    let tooltip_text = additional_info
+    let tooltip_text = tr(additional_info
         .tooltip_override_text
-        .unwrap_or("Click to learn more in docs".to_owned());
+        .as_deref()
+        .unwrap_or("Click to learn more in docs"))
+    .into_owned();
     let icon = Container::new(
         ConstrainedBox::new(
             Icon::Info
@@ -701,7 +707,10 @@ pub fn render_local_only_icon(
         .ui_builder()
         .local_only_icon_with_tooltip(
             13.,
-            custom_tooltip.unwrap_or("This setting is not synced to your other devices".to_owned()),
+            tr(custom_tooltip
+                .as_deref()
+                .unwrap_or("This setting is not synced to your other devices"))
+            .into_owned(),
             mouse_state.clone(),
         )
         .finish();
@@ -795,7 +804,7 @@ pub fn render_body_item_label_internal<T: Clone + Action>(
                 Some(
                     appearance
                         .ui_builder()
-                        .span(secondary_text)
+                        .span(tr(&secondary_text).into_owned())
                         .with_style(UiComponentStyles {
                             font_color: Some(
                                 warp_theme
@@ -927,7 +936,7 @@ pub fn build_toggle_element(
     if let Some(description_text) = description_text {
         let description = appearance
             .ui_builder()
-            .paragraph(description_text)
+            .paragraph(tr(&description_text).into_owned())
             .with_style(UiComponentStyles {
                 font_color: Some(internal_colors::text_sub(
                     appearance.theme(),
@@ -976,7 +985,7 @@ pub fn render_dropdown_item_label(
         let warp_theme = appearance.theme();
         let secondary_text_child = appearance
             .ui_builder()
-            .span(secondary_text)
+            .span(tr(&secondary_text).into_owned())
             .with_style(UiComponentStyles {
                 font_color: Some(
                     color_override
@@ -1125,7 +1134,7 @@ pub(crate) fn render_settings_info_banner(
         let mut children = vec![
             Container::new(
                 Text::new(
-                    text.to_string(),
+                    tr(text).into_owned(),
                     appearance.ui_font_family(),
                     appearance.ui_font_size(),
                 )
@@ -1139,7 +1148,7 @@ pub(crate) fn render_settings_info_banner(
             children.push(
                 Container::new(
                     Text::new(
-                        subtext.to_string(),
+                        tr(subtext).into_owned(),
                         appearance.ui_font_family(),
                         appearance.ui_font_size() - 1.,
                     )
@@ -1198,7 +1207,7 @@ pub fn render_input_list<SettingsPageAction: Action + Clone>(
         column.add_child(
             appearance
                 .ui_builder()
-                .span(title.to_string())
+                .span(tr(title).into_owned())
                 .with_style(UiComponentStyles {
                     font_size: Some(CONTENT_FONT_SIZE),
                     ..Default::default()
@@ -1281,7 +1290,7 @@ fn render_workspace_override_row_tooltip(
         if state.is_hovered() {
             let tooltip = appearance
                 .ui_builder()
-                .tool_tip(WORKSPACE_OVERRIDE_TOOLTIP_TEXT.to_string())
+                .tool_tip(tr(WORKSPACE_OVERRIDE_TOOLTIP_TEXT).into_owned())
                 .build()
                 .finish();
             stack.add_positioned_child(
@@ -2221,5 +2230,5 @@ pub(super) fn build_reset_button(
             font_size: Some(appearance.ui_font_size() * 0.8),
             ..Default::default()
         })
-        .with_text_label("Reset to default".to_owned())
+        .with_text_label(tr("Reset to default").into_owned())
 }

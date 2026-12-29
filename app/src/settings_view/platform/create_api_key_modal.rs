@@ -322,7 +322,7 @@ impl CreateApiKeyModal {
             .iter()
             .filter(|a| a.available)
             .map(|agent| {
-                DropdownItem::new(
+                DropdownItem::new_verbatim(
                     &agent.name,
                     CreateApiKeyModalAction::SelectAgent(agent.uid.clone()),
                 )
