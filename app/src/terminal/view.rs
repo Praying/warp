@@ -288,6 +288,7 @@ use crate::ai::blocklist::block::{AIBlockAction, FinishReason};
 use crate::ai::blocklist::codebase_index_speedbump_banner::{
     CodebaseIndexSpeedbumpBannerAction, CodebaseIndexSpeedbumpBannerState, VisibilityState,
 };
+use crate::ai::blocklist::controller::local_agent_owns_command;
 use crate::ai::blocklist::diff_storage::DiffStorageHelper;
 use crate::ai::blocklist::diff_types::FileDiff;
 use crate::ai::blocklist::inline_action::code_diff_view::CodeDiffView;
@@ -8957,11 +8958,15 @@ impl TerminalView {
             && !is_running_in_band_command
             && model.block_list().is_bootstrapped()
         {
-            // Show the input if:
-            // * The agent is control of the active, long running block, so long as the agent is not blocked.
-            // * OR the user has 'tagged in' the agent.
-            return (active_command_block.is_agent_in_control()
-                && !active_command_block.is_agent_blocked())
+            // A collapsed local command has no visible terminal that can accept input.
+            let is_hidden_local_command =
+                active_command_block.interaction_mode().should_hide_block()
+                    && self
+                        .active_conversation_id(app)
+                        .is_some_and(|id| local_agent_owns_command(active_command_block, id, app));
+            return is_hidden_local_command
+                || (active_command_block.is_agent_in_control()
+                    && !active_command_block.is_agent_blocked())
                 || active_command_block.is_agent_tagged_in();
         }
 

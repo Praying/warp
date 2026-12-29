@@ -41,6 +41,7 @@ use warp_core::send_telemetry_from_ctx;
 use warp_errors::report_error;
 use warp_features::FeatureFlag;
 use warp_multi_agent_api::{AgentType, Task, ToolType, message};
+use warp_server_auth::auth_state::AuthStateProvider;
 use warp_terminal::model::BlockId;
 use warp_terminal::shell::ShellLaunchData;
 use warp_util::host_id::HostId;
@@ -95,7 +96,7 @@ use crate::server::server_api::AIApiError;
 use crate::server::server_api::ServerApiProvider;
 use crate::server::team_scope::RequestTeamScope;
 use crate::server::telemetry::TelemetryEvent;
-use crate::terminal::model::block::{CURSOR_MARKER, formatted_terminal_contents_for_input};
+use crate::terminal::model::block::{Block, CURSOR_MARKER, formatted_terminal_contents_for_input};
 use crate::terminal::model::session::SessionType;
 use crate::terminal::model::session::active_session::ActiveSession;
 use crate::terminal::model::terminal_model::TerminalModel;
@@ -1828,7 +1829,9 @@ impl BlocklistAIController {
                 .promote_blocks_to_attached_from_conversation(conversation_id);
 
             let active_block = terminal_model.block_list().active_block();
-            let running_command_opt = if !skip_running_command_detection {
+            let running_command_opt = if !skip_running_command_detection
+                && !local_agent_owns_command(active_block, conversation_id, ctx)
+            {
                 get_running_command(&terminal_model)
             } else {
                 None
@@ -4983,6 +4986,21 @@ fn validate_tool_call_results<'a>(
             }
         }
     }
+}
+
+/// The local engine keeps requested commands on the root task. A snapshot does not start a CLI
+/// subagent, so follow-ups still belong to the conversation that requested the command.
+pub(crate) fn local_agent_owns_command(
+    block: &Block,
+    conversation_id: AIConversationId,
+    ctx: &AppContext,
+) -> bool {
+    block.ai_conversation_id() == Some(conversation_id)
+        && block.is_agent_requested_command()
+        && block.long_running_control_state().is_none()
+        && AuthStateProvider::as_ref(ctx)
+            .get()
+            .using_local_credentials()
 }
 
 fn get_running_command(terminal_model: &TerminalModel) -> Option<RunningCommand> {

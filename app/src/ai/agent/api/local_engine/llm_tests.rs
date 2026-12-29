@@ -206,6 +206,59 @@ fn run_shell_result_text_reports_output_and_exit_code() {
 }
 
 #[test]
+fn running_shell_command_reports_partial_output_without_an_exit_code() {
+    let result = api::RunShellCommandResult {
+        result: Some(RunResult::LongRunningCommandSnapshot(
+            api::LongRunningShellCommandSnapshot {
+                output: "starting up".to_owned(),
+                ..Default::default()
+            },
+        )),
+        ..Default::default()
+    };
+    assert_eq!(
+        run_shell_result_text(&result),
+        "(still running)\nstarting up"
+    );
+}
+
+#[test]
+fn busy_terminal_reports_the_running_command() {
+    let result = api::RunShellCommandResult {
+        result: Some(RunResult::TerminalBusy(
+            api::run_shell_command_result::TerminalBusy {
+                running_command_id: "running-command".to_owned(),
+            },
+        )),
+        ..Default::default()
+    };
+    assert_eq!(
+        run_shell_result_text(&result),
+        "(terminal busy, command running-command is still running)"
+    );
+}
+
+#[test]
+fn denied_shell_command_reports_permission_denied() {
+    let result = api::RunShellCommandResult {
+        result: Some(RunResult::PermissionDenied(api::PermissionDenied::default())),
+        ..Default::default()
+    };
+    assert_eq!(run_shell_result_text(&result), "(permission denied)");
+}
+
+#[test]
+#[allow(deprecated)]
+fn legacy_shell_result_preserves_output_and_exit_code() {
+    let result = api::RunShellCommandResult {
+        output: "failed".to_owned(),
+        exit_code: 1,
+        ..Default::default()
+    };
+    assert_eq!(run_shell_result_text(&result), "(exit code 1)\nfailed");
+}
+
+#[test]
 fn anthropic_urls_pair_the_v1_suffix_both_ways() {
     assert_eq!(
         anthropic::messages_url("https://api.anthropic.com"),

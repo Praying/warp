@@ -349,15 +349,25 @@ pub(super) fn input_tool_result_text(result: &api::request::input::ToolCallResul
 }
 
 fn run_shell_result_text(result: &api::RunShellCommandResult) -> String {
-    let (output, exit_code) = match result.result.as_ref() {
-        Some(RunResult::CommandFinished(finished)) => (finished.output.clone(), finished.exit_code),
-        _ =>
-        {
-            #[allow(deprecated)]
-            (result.output.clone(), result.exit_code)
+    match result.result.as_ref() {
+        Some(RunResult::CommandFinished(finished)) => {
+            format!("(exit code {})\n{}", finished.exit_code, finished.output)
         }
-    };
-    format!("(exit code {exit_code})\n{output}")
+        Some(RunResult::LongRunningCommandSnapshot(snapshot)) => {
+            format!("(still running)\n{}", snapshot.output)
+        }
+        Some(RunResult::TerminalBusy(busy)) => {
+            format!(
+                "(terminal busy, command {} is still running)",
+                busy.running_command_id
+            )
+        }
+        Some(RunResult::PermissionDenied(_)) => "(permission denied)".to_owned(),
+        #[allow(deprecated)]
+        None => {
+            format!("(exit code {})\n{}", result.exit_code, result.output)
+        }
+    }
 }
 
 fn read_files_result_text(result: &api::ReadFilesResult) -> String {

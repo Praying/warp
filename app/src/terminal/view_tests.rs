@@ -21,6 +21,7 @@ use session_sharing_protocol::common::CLIAgentSessionState;
 use warp_cli::agent::Harness;
 use warp_core::cli_agent_protocol::CLI_AGENT_NOTIFICATION_SENTINEL;
 use warp_features::FeatureFlag;
+use warp_server_auth::credentials::Credentials;
 use warp_server_auth::user_uid::TEST_USER_UID;
 use warp_terminal::model::ansi::{self, BootstrappedValue, InitShellValue, PreexecValue};
 use warp_terminal::model::escape_sequences::{BRACKETED_PASTE_END, BRACKETED_PASTE_START, C0};
@@ -46,7 +47,9 @@ use crate::ai::blocklist::agent_view::{
     AgentViewEntryBlock, AgentViewEntryOrigin, AgentViewState, EnterAgentBlockAction,
     ExitAgentViewError,
 };
-use crate::ai::blocklist::block::cli_controller::UserTakeOverReason;
+use crate::ai::blocklist::block::cli_controller::{
+    LongRunningCommandControlState, UserTakeOverReason,
+};
 use crate::ai::blocklist::local_agent_task_sync_model::LocalAgentTaskSyncModel;
 use crate::ai::blocklist::{
     BlocklistAIHistoryEvent, BlocklistAIHistoryModel, FakeAIBlockModel, InputConfig,
@@ -77,7 +80,8 @@ use crate::terminal::cli_agent_sessions::{
     CLIAgentInputEntrypoint, CLIAgentInputState, CLIAgentRichInputCloseReason, CLIAgentSession,
     CLIAgentSessionContext, CLIAgentSessionStatus, CLIAgentSessionsModel,
 };
-use crate::terminal::model::block::AgentViewVisibility;
+use crate::terminal::input::slash_commands::SlashCommandTrigger;
+use crate::terminal::model::block::{AgentInteractionMetadata, AgentViewVisibility};
 use crate::terminal::model::blocks::{TotalIndex, insert_block};
 use crate::terminal::model::terminal_model::WithinBlock;
 use crate::terminal::session_settings::AgentToolbarChipSelection;
@@ -2057,6 +2061,104 @@ fn set_active_block_agent_driving(view: &mut TerminalView, conversation_id: AICo
         .block_list_mut()
         .active_block_mut()
         .set_agent_interaction_mode_for_requested_command(action_id, None, conversation_id);
+}
+
+#[test]
+fn local_agent_can_continue_chat_while_its_command_is_collapsed() {
+    App::test((), |mut app| async move {
+        initialize_app_for_terminal_view(&mut app);
+        let _agent_view = FeatureFlag::AgentView.override_enabled(true);
+        let _agent_mode = FeatureFlag::AgentMode.override_enabled(true);
+        let terminal = add_window_with_terminal(&mut app, None);
+
+        let conversation_id = terminal.update(&mut app, |view, ctx| {
+            view.enter_agent_view_for_new_conversation(
+                None,
+                AgentViewEntryOrigin::SlashCommand {
+                    trigger: SlashCommandTrigger::input(),
+                },
+                ctx,
+            );
+            let conversation_id = view.active_conversation_id(ctx).unwrap();
+            bootstrap_with_long_running_block(view);
+            assert!(!view.is_input_box_visible(&view.model.lock(), ctx));
+            set_active_block_agent_driving(view, conversation_id);
+            assert!(!view.is_input_box_visible(&view.model.lock(), ctx));
+            view.auth_state.set_credentials(Some(Credentials::Local));
+            conversation_id
+        });
+
+        terminal.update(&mut app, |view, ctx| {
+            let mut model = view.model.lock();
+            assert!(view.is_input_box_visible(&model, ctx));
+            model.set_mode(ansi::Mode::SwapScreen {
+                save_cursor_and_clear_screen: true,
+            });
+            assert!(!view.is_input_box_visible(&model, ctx));
+            model.unset_mode(ansi::Mode::SwapScreen {
+                save_cursor_and_clear_screen: true,
+            });
+            model
+                .block_list_mut()
+                .active_block_mut()
+                .set_agent_interaction_mode(AgentInteractionMetadata::new(
+                    Some(AIAgentActionId::from("test-action".to_owned())),
+                    conversation_id,
+                    None,
+                    Some(LongRunningCommandControlState::Agent {
+                        is_blocked: true,
+                        should_hide_responses: false,
+                    }),
+                    false,
+                    true,
+                ));
+            assert!(!view.is_input_box_visible(&model, ctx));
+            model
+                .block_list_mut()
+                .active_block_mut()
+                .set_user_control_for_teardown();
+            assert!(!view.is_input_box_visible(&model, ctx));
+            model
+                .block_list_mut()
+                .active_block_mut()
+                .set_agent_interaction_mode_for_requested_command(
+                    AIAgentActionId::from("other-action".to_owned()),
+                    None,
+                    AIConversationId::new(),
+                );
+            assert!(!view.is_input_box_visible(&model, ctx));
+            drop(model);
+            set_active_block_agent_driving(view, conversation_id);
+            let mut model = view.model.lock();
+            model
+                .block_list_mut()
+                .active_block_mut()
+                .set_should_hide(false);
+            assert!(!view.is_input_box_visible(&model, ctx));
+            model
+                .block_list_mut()
+                .active_block_mut()
+                .set_should_hide(true);
+            drop(model);
+
+            view.input().update(ctx, |input, ctx| {
+                input.replace_buffer_content("follow up", ctx);
+                input.input_enter(ctx);
+            });
+        });
+
+        terminal.read(&app, |view, ctx| {
+            assert_eq!(view.active_conversation_id(ctx), Some(conversation_id));
+            let conversation = BlocklistAIHistoryModel::as_ref(ctx)
+                .conversation(&conversation_id)
+                .unwrap();
+            let exchange = conversation.root_task_exchanges().last().unwrap();
+            assert!(matches!(
+                exchange.input.as_slice(),
+                [AIAgentInput::UserQuery { query, running_command: None, .. }] if query == "follow up"
+            ));
+        });
+    })
 }
 
 fn auto_code_diff_query_input(query: &str) -> AIAgentInput {
