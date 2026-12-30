@@ -3,7 +3,7 @@
 `dev-macos.yml` builds the fork's `dev` branch on every push, using native GitHub-hosted
 macOS runners for Apple Silicon (`aarch64`) only. A newer push cancels
 an older in-progress build. No Apple credentials are required by default: the workflow
-produces a self-signed, **unnotarized** installer. To enable Developer ID signing and Apple
+produces an ad-hoc signed, **unnotarized** installer. To enable Developer ID signing and Apple
 notarization, configure your own credentials below; Warp organization credentials are not needed.
 
 The Git branch and application release channel are separate: these builds compile code
@@ -17,10 +17,15 @@ settings location differ from the official Warp app.
 1. Enable GitHub Actions in the fork's **Actions** tab. Signing secrets are optional.
 2. Commit this workflow to `dev` and push it. Open **Actions → Build dev macOS installers**.
 3. After a successful run, download the Apple Silicon artifact from the run's
-   **Artifacts** section. The ZIP contains a DMG and its SHA-256 checksum file.
-4. Extract the ZIP, optionally verify it with `shasum -a 256 -c <filename>.dmg.sha256`,
-   then open the DMG and drag WarpOss into Applications.
-5. For an **unnotarized** build, attempt to open WarpOss, then use **System Settings →
+   **Artifacts** section. The ZIP contains a DMG, its SHA-256 checksum file, and the
+   `Install WarpOss.command` helper.
+4. Extract the ZIP and optionally verify it with `shasum -a 256 -c <filename>.dmg.sha256`.
+5. For an **unnotarized** build, double-click `Install WarpOss.command` from the extracted
+   artifact, or run it from Terminal. The helper removes quarantine only for this app,
+   verifies the ad-hoc signature, installs it in Applications, and opens it. It may ask for
+   your macOS password when replacing an existing installation.
+6. For a notarized build, or if you install manually, open the DMG and drag WarpOss into
+   Applications. If an unnotarized manual install prompts for approval, use **System Settings →
    Privacy & Security → Open Anyway** only if you trust the source and build. This first-launch
    approval is expected; do not disable Gatekeeper globally.
 
@@ -70,7 +75,9 @@ it for malicious software” first-launch warning. A valid DMG checksum or a suc
 
 Both modes verify DMG integrity, mount it read-only, verify the enclosed app's signature,
 and generate a SHA-256 checksum. Unnotarized builds skip notarization and Gatekeeper trust
-assessments because their self-signature does not establish distribution trust.
+assessments because their self-signature does not establish distribution trust. The uploaded
+installer helper performs the per-app quarantine removal that Gatekeeper requires for an
+unnotarized download. It does not disable Gatekeeper globally.
 
 With all credentials configured, the workflow signs with hardened runtime and a secure
 timestamp, submits the DMG to Apple, waits for acceptance, and staples the notarization
@@ -80,9 +87,11 @@ the DMG and app with Gatekeeper. A failure prevents upload.
 Old downloads do not acquire a signature or notarization ticket after this change. To get
 a notarized build, configure the secrets and download a new successful build. Without Apple
 Developer credentials, there is no packaging-only change that makes an ad-hoc build trusted
-by Gatekeeper; unnotarized builds remain available with manual first-launch approval.
-For an old build whose source and origin you trust, use the per-app **Open Anyway** option
-in **System Settings → Privacy & Security** after attempting to launch it. Do not disable
+by Gatekeeper. The helper gives an explicit install-time quarantine removal path, while
+unnotarized builds remain available with manual first-launch approval. For an old build whose
+source and origin you trust, use the per-app **Open Anyway** option in **System Settings →
+Privacy & Security** after attempting to launch it, or clear its quarantine attribute from
+Terminal with `xattr -dr com.apple.quarantine /Applications/WarpOss.app`. Do not disable
 Gatekeeper globally. Manual local builds can still use `--selfsign`.
 
 The packaging regression tests run with `python3 script/macos/test_bundle_signing.py`.

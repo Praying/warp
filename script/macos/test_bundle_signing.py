@@ -36,6 +36,8 @@ elif tool == "cargo":
     if "--format" not in args or args[args.index("--format") + 1] != "osx":
         print("hdiutil: convert failed - Resource temporarily unavailable", file=sys.stderr)
         sys.exit(1)
+elif tool == "file":
+    print("Mach-O 64-bit executable arm64")
 elif tool == "codesign" and "--entitlements" in args:
     with open(args[args.index("--entitlements") + 1], "rb") as source:
         (state / "entitlements.json").write_text(json.dumps(plistlib.load(source)))
@@ -76,6 +78,7 @@ class BundleSigningTests(unittest.TestCase):
         tools.mkdir()
         for tool in (
             "rustc", "cargo", "security", "codesign", "create-dmg", "xcrun", "plutil", "hdiutil", "spctl",
+            "file",
         ):
             executable = tools / tool
             executable.write_text(MOCK_TOOL)

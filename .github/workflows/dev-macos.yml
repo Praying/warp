@@ -46,7 +46,7 @@ jobs:
           done
           if (( configured == 0 )); then
             mode=unnotarized
-            echo "::warning::Building a self-signed, unnotarized installer. First launch requires manual approval in macOS Privacy & Security."
+            echo "::warning::Building an ad-hoc signed, unnotarized installer. Use the included Install WarpOss.command helper or approve a manual first launch in macOS Privacy & Security."
           elif (( configured == ${#credentials[@]} )); then
             mode=notarized
           else
@@ -56,7 +56,7 @@ jobs:
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "### macOS installer: $mode" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$mode" == unnotarized ]]; then
-            echo "This build is self-signed and not notarized by Apple. After copying WarpOss to Applications and attempting to open it, use System Settings → Privacy & Security → Open Anyway only if you trust this build. Do not disable Gatekeeper globally." >> "$GITHUB_STEP_SUMMARY"
+            echo "This build is ad-hoc signed and not notarized by Apple. The artifact includes Install WarpOss.command, which removes quarantine for this app, verifies its signature, and installs it in Applications. Manual installation still requires System Settings → Privacy & Security → Open Anyway. Do not disable Gatekeeper globally." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Checkout sources and bundled assets
@@ -64,6 +64,9 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
+
+      - name: Verify Apple Silicon runner
+        run: test "$(uname -m)" = arm64
 
       - name: Test signing pipeline
         run: python3 script/macos/test_bundle_signing.py
@@ -111,6 +114,8 @@ jobs:
           SIGNING_MODE: ${{ steps.signing.outputs.mode }}
         run: |
           test -s "$DMG_PATH"
+          app_path="$(dirname "$DMG_PATH")/WarpOss.app"
+          file "$app_path/Contents/MacOS/warp-oss" | grep -q arm64
           hdiutil verify "$DMG_PATH"
           mount_dir="$(mktemp -d)"
           trap 'hdiutil detach "$mount_dir"; rmdir "$mount_dir"' EXIT
@@ -125,6 +130,15 @@ jobs:
           cd "$(dirname "$DMG_PATH")"
           shasum -a 256 "$(basename "$DMG_PATH")" > "$(basename "$DMG_PATH").sha256"
 
+      - name: Add quarantine-removal installer helper
+        env:
+          DMG_PATH: ${{ steps.bundle.outputs.dmg_path }}
+        run: |
+          helper_path="$(dirname "$DMG_PATH")/Install WarpOss.command"
+          cp script/macos/install_unnotarized.command "$helper_path"
+          chmod +x "$helper_path"
+          xattr -c "$helper_path" 2>/dev/null || true
+
       - name: Upload installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -132,6 +146,7 @@ jobs:
           path: |
             ${{ steps.bundle.outputs.dmg_path }}
             ${{ steps.bundle.outputs.dmg_path }}.sha256
+            ${{ steps.bundle.outputs.dsym_folder_path }}/Install WarpOss.command
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
